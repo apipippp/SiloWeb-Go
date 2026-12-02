@@ -36,12 +36,13 @@
       const r = await fetch(camBase + '/api/status', { cache: 'no-store' });
       if (!r.ok) throw new Error('status');
       const d = await r.json();
-      const esp = d.esp32 || d.telemetry || d;
+      const esp = d.telemetry || d.esp32 || d;
       const dist = esp.dist ?? esp.jarak_cm;
       const pwm  = esp.pwm;
-      const st   = esp.state || esp.conveyor || 'ONLINE';
-      const qr   = d.last_qr_status || d.scan_status || 'Siaga';
-      const bat  = d.last_batch_id || '-';
+      const st   = esp.state || d.belt_status || 'ONLINE';
+      const last = d.last_result || {};
+      const qr   = last.status || d.scan_phase || 'Siaga';
+      const bat  = last.batch_id || last.id || d.active_scan_id || '-';
 
       $('cam-state-pill').textContent = 'STATE: ' + String(st).toUpperCase();
       $('cam-dist').textContent = dist !== undefined ? S.fmt(dist, 1) + ' cm' : '-- cm';
