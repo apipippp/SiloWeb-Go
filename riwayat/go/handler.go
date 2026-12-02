@@ -1,12 +1,12 @@
-// Package riwayat mandiri: endpoint daftar barang masuk & detail tracking batch QR.
+// Package riwayat 100% mandiri (tanpa import internal core/*):
+// endpoint daftar barang masuk & detail tracking batch QR.
 package riwayat
 
 import (
 	"encoding/json"
+	"strconv"
 
 	"github.com/gofiber/fiber/v3"
-
-	"silo-web-go/core/httpx"
 )
 
 type Handler struct {
@@ -17,6 +17,13 @@ func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
 	api.Get("/barang", auth, h.Barang)
 	api.Get("/tracking", auth, h.Daftar)
 	api.Get("/tracking/:kode", auth, h.Detail)
+}
+
+func limitQuery(c fiber.Ctx, def, hi int) int {
+	if n, err := strconv.Atoi(c.Query("limit", strconv.Itoa(def))); err == nil {
+		return max(1, min(hi, n))
+	}
+	return def
 }
 
 func toTracking(list []Scan) []TrackingItem {
@@ -32,19 +39,19 @@ func toTracking(list []Scan) []TrackingItem {
 }
 
 func (h *Handler) Barang(c fiber.Ctx) error {
-	list, err := h.Repo.RecentScans(httpx.IntQuery(c, "limit", 20, 1, 200))
+	list, err := h.Repo.RecentScans(limitQuery(c, 20, 200))
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, list)
+	return c.JSON(fiber.Map{"data": list})
 }
 
 func (h *Handler) Daftar(c fiber.Ctx) error {
-	list, err := h.Repo.RecentTracking(httpx.IntQuery(c, "limit", 50, 1, 500))
+	list, err := h.Repo.RecentTracking(limitQuery(c, 50, 500))
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, toTracking(list))
+	return c.JSON(fiber.Map{"data": toTracking(list)})
 }
 
 func (h *Handler) Detail(c fiber.Ctx) error {
@@ -53,7 +60,7 @@ func (h *Handler) Detail(c fiber.Ctx) error {
 		return err
 	}
 	if sc == nil {
-		return httpx.Fail(c, fiber.StatusNotFound, "Batch tidak ditemukan")
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"pesan": "Batch tidak ditemukan"})
 	}
-	return httpx.OK(c, toTracking([]Scan{*sc})[0])
+	return c.JSON(fiber.Map{"data": toTracking([]Scan{*sc})[0]})
 }

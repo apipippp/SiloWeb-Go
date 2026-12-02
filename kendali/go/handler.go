@@ -1,5 +1,5 @@
-// Package kendali memvalidasi perintah aktuator (kipas, ventilasi, konveyor, mode, servo rejector)
-// lalu meneruskannya ke broker MQTT atau simulator.
+// Package kendali 100% mandiri (tanpa import internal core/*):
+// memvalidasi perintah aktuator lalu meneruskannya ke broker MQTT atau simulator.
 package kendali
 
 import (
@@ -7,11 +7,8 @@ import (
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-
-	"silo-web-go/core/httpx"
 )
 
-// Publisher mengirim perintah kontrol dalam format JSON ke perangkat.
 type Publisher interface {
 	Publish(payload []byte) error
 }
@@ -35,13 +32,13 @@ func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
 func (h *Handler) Kirim(c fiber.Ctx) error {
 	var body map[string]string
 	if err := json.Unmarshal(c.Body(), &body); err != nil {
-		return httpx.Fail(c, fiber.StatusBadRequest, `Body harus berupa JSON, contoh: {"fan":"ON"}`)
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"pesan": `Body harus berupa JSON, contoh: {"fan":"ON"}`})
 	}
 	cmd := map[string]string{}
 	for k, v := range body {
 		allowed, known := allowedCommands[k]
 		if !known {
-			return httpx.Fail(c, fiber.StatusUnprocessableEntity, "Perintah tidak dikenal: "+k)
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"pesan": "Perintah tidak dikenal: " + k})
 		}
 		v = strings.ToUpper(strings.TrimSpace(v))
 		valid := false
@@ -52,19 +49,19 @@ func (h *Handler) Kirim(c fiber.Ctx) error {
 			}
 		}
 		if !valid {
-			return httpx.Fail(c, fiber.StatusUnprocessableEntity, "Nilai tidak valid untuk "+k+": "+v)
+			return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"pesan": "Nilai tidak valid untuk " + k + ": " + v})
 		}
 		cmd[k] = v
 	}
 	if len(cmd) == 0 {
-		return httpx.Fail(c, fiber.StatusUnprocessableEntity, "Tidak ada perintah")
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"pesan": "Tidak ada perintah"})
 	}
 	payload, err := json.Marshal(cmd)
 	if err != nil {
 		return err
 	}
 	if err := h.Ctl.Publish(payload); err != nil {
-		return httpx.Fail(c, fiber.StatusBadGateway, "Gagal mengirim perintah: "+err.Error())
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"pesan": "Gagal mengirim perintah: " + err.Error()})
 	}
 	return c.JSON(fiber.Map{"pesan": "Perintah terkirim", "data": cmd})
 }

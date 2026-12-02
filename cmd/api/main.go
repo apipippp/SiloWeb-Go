@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log"
 	"os"
 	"os/signal"
@@ -19,7 +20,6 @@ import (
 	"silo-web-go/core/auth"
 	"silo-web-go/core/config"
 	"silo-web-go/core/db"
-	"silo-web-go/core/httpx"
 	"silo-web-go/core/ingest"
 	mqttclient "silo-web-go/core/mqtt"
 	"silo-web-go/core/sim"
@@ -100,7 +100,16 @@ func main() {
 		}
 	}()
 
-	app := fiber.New(fiber.Config{ErrorHandler: httpx.ErrorHandler})
+	app := fiber.New(fiber.Config{
+		ErrorHandler: func(c fiber.Ctx, err error) error {
+			code, msg := fiber.StatusInternalServerError, "Terjadi kesalahan pada server"
+			var fe *fiber.Error
+			if errors.As(err, &fe) {
+				code, msg = fe.Code, fe.Message
+			}
+			return c.Status(code).JSON(fiber.Map{"pesan": msg})
+		},
+	})
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: cfg.CORSOrigins,
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},

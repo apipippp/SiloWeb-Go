@@ -1,4 +1,5 @@
-// Package auth mandiri: JWT middleware, login, profil, logout, dan health check.
+// Package auth 100% mandiri (tanpa import internal core/*):
+// JWT middleware, login, profil, logout, dan health check.
 package auth
 
 import (
@@ -9,8 +10,6 @@ import (
 	"github.com/gofiber/fiber/v3"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
-
-	"silo-web-go/core/httpx"
 )
 
 type Handler struct {
@@ -29,7 +28,7 @@ func (h *Handler) Register(api fiber.Router) {
 func (h *Handler) Middleware(c fiber.Ctx) error {
 	hdr := c.Get("Authorization")
 	if !strings.HasPrefix(hdr, "Bearer ") {
-		return httpx.Fail(c, fiber.StatusUnauthorized, "Token tidak ditemukan")
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"pesan": "Token tidak ditemukan"})
 	}
 	raw := strings.TrimPrefix(hdr, "Bearer ")
 	claims := &jwt.RegisteredClaims{}
@@ -37,7 +36,7 @@ func (h *Handler) Middleware(c fiber.Ctx) error {
 		return []byte(h.JWTSecret), nil
 	}, jwt.WithValidMethods([]string{"HS256"}))
 	if err != nil || !tok.Valid {
-		return httpx.Fail(c, fiber.StatusUnauthorized, "Token tidak valid atau kedaluwarsa")
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"pesan": "Token tidak valid atau kedaluwarsa"})
 	}
 	c.Locals("email", claims.Subject)
 	return c.Next()
@@ -49,14 +48,14 @@ func (h *Handler) Login(c fiber.Ctx) error {
 		Password string `json:"password"`
 	}
 	if err := json.Unmarshal(c.Body(), &in); err != nil || in.Email == "" || in.Password == "" {
-		return httpx.Fail(c, fiber.StatusUnprocessableEntity, "Email dan password wajib diisi")
+		return c.Status(fiber.StatusUnprocessableEntity).JSON(fiber.Map{"pesan": "Email dan password wajib diisi"})
 	}
 	u, err := h.Repo.UserByEmail(strings.ToLower(strings.TrimSpace(in.Email)))
 	if err != nil {
 		return err
 	}
 	if u == nil || bcrypt.CompareHashAndPassword([]byte(u.PasswordHash), []byte(in.Password)) != nil {
-		return httpx.Fail(c, fiber.StatusUnauthorized, "Email atau password salah")
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"pesan": "Email atau password salah"})
 	}
 	exp := time.Now().Add(time.Duration(h.JWTHours) * time.Hour)
 	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.RegisteredClaims{
@@ -67,11 +66,11 @@ func (h *Handler) Login(c fiber.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, fiber.Map{
+	return c.JSON(fiber.Map{"data": fiber.Map{
 		"token":       token,
 		"kedaluwarsa": exp.Unix(),
 		"user":        fiber.Map{"email": u.Email, "nama": u.Nama},
-	})
+	}})
 }
 
 func (h *Handler) Profil(c fiber.Ctx) error {
@@ -81,9 +80,9 @@ func (h *Handler) Profil(c fiber.Ctx) error {
 		return err
 	}
 	if u == nil {
-		return httpx.Fail(c, fiber.StatusUnauthorized, "Pengguna tidak ditemukan")
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"pesan": "Pengguna tidak ditemukan"})
 	}
-	return httpx.OK(c, fiber.Map{"email": u.Email, "nama": u.Nama})
+	return c.JSON(fiber.Map{"data": fiber.Map{"email": u.Email, "nama": u.Nama}})
 }
 
 func (h *Handler) Logout(c fiber.Ctx) error {

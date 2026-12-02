@@ -1,14 +1,14 @@
-// Package kamera mandiri: menyajikan berkas JPEG snapshot & galeri kamera tanpa bergantung pada core/store atau core/config.
+// Package kamera 100% mandiri (tanpa import internal core/*):
+// menyajikan berkas JPEG snapshot & galeri foto barang VALID.
 package kamera
 
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/gofiber/fiber/v3"
-
-	"silo-web-go/core/httpx"
 )
 
 type Handler struct {
@@ -24,21 +24,24 @@ func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
 func (h *Handler) SnapshotFile(c fiber.Ctx) error {
 	name := filepath.Base(strings.TrimSpace(c.Params("file")))
 	if name == "" || name == "." || name == ".." || !strings.HasSuffix(strings.ToLower(name), ".jpg") {
-		return httpx.Fail(c, fiber.StatusBadRequest, "Nama file tidak valid")
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"pesan": "Nama file tidak valid"})
 	}
 	full := filepath.Join(h.SnapshotDir, name)
 	if _, err := os.Stat(full); err != nil {
-		return httpx.Fail(c, fiber.StatusNotFound, "Snapshot tidak ditemukan")
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"pesan": "Snapshot tidak ditemukan"})
 	}
 	c.Set("Cache-Control", "public, max-age=3600")
 	return c.SendFile(full)
 }
 
 func (h *Handler) DaftarSnapshot(c fiber.Ctx) error {
-	limit := httpx.IntQuery(c, "limit", 12, 1, 60)
+	limit := 12
+	if n, err := strconv.Atoi(c.Query("limit", "12")); err == nil {
+		limit = max(1, min(60, n))
+	}
 	list, err := h.Repo.DaftarSnapshot(limit)
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, list)
+	return c.JSON(fiber.Map{"data": list})
 }

@@ -2,11 +2,11 @@
 package ringkasan
 
 import (
+	"strconv"
 	"time"
 
 	"github.com/gofiber/fiber/v3"
 
-	"silo-web-go/core/httpx"
 	"silo-web-go/core/risk"
 )
 
@@ -23,6 +23,13 @@ func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
 	api.Get("/telemetri/riwayat", auth, h.Riwayat)
 	api.Get("/statistik", auth, h.Statistik)
 	api.Get("/kejadian", auth, h.Kejadian)
+}
+
+func intQuery(c fiber.Ctx, key string, def, lo, hi int) int {
+	if n, err := strconv.Atoi(c.Query(key, strconv.Itoa(def))); err == nil {
+		return max(lo, min(hi, n))
+	}
+	return def
 }
 
 func toPoints(rs []Reading) []Point {
@@ -66,34 +73,34 @@ func (h *Handler) Terbaru(c fiber.Ctx) error {
 		age = now.Unix() - rd.TS
 		online = age <= int64(h.DeviceTimeoutSec)
 	}
-	return httpx.OK(c, fiber.Map{
+	return c.JSON(fiber.Map{"data": fiber.Map{
 		"pembacaan":  rd,
 		"online":     online,
 		"umur_detik": age,
 		"batas":      h.Thresholds,
 		"ventilasi":  h.Vent,
 		"barang":     fiber.Map{"total": total, "hari_ini": today, "terakhir": lastScan},
-	})
+	}})
 }
 
 func (h *Handler) Riwayat(c fiber.Ctx) error {
-	hours := httpx.IntQuery(c, "jam", 6, 1, 72)
+	hours := intQuery(c, "jam", 6, 1, 72)
 	since := time.Now().Add(-time.Duration(hours) * time.Hour)
 	rs, err := h.Repo.ReadingsSince(since.Unix())
 	if err != nil {
 		return err
 	}
 	bucket := max(int64(5), int64(hours*3600/120))
-	return httpx.OK(c, fiber.Map{
+	return c.JSON(fiber.Map{"data": fiber.Map{
 		"jam":          hours,
 		"bucket_detik": bucket,
 		"titik":        Bucketize(toPoints(rs), bucket),
 		"batas":        h.Thresholds,
-	})
+	}})
 }
 
 func (h *Handler) Statistik(c fiber.Ctx) error {
-	hours := httpx.IntQuery(c, "jam", 24, 1, 72)
+	hours := intQuery(c, "jam", 24, 1, 72)
 	now := time.Now()
 	since := now.Add(-time.Duration(hours) * time.Hour)
 
@@ -117,7 +124,7 @@ func (h *Handler) Statistik(c fiber.Ctx) error {
 	}
 
 	chartHours := max(6, min(48, hours))
-	return httpx.OK(c, fiber.Map{
+	return c.JSON(fiber.Map{"data": fiber.Map{
 		"jam":       hours,
 		"ringkasan": summary,
 		"barang": fiber.Map{
@@ -128,13 +135,13 @@ func (h *Handler) Statistik(c fiber.Ctx) error {
 			"per_jam":       HourlyCounts(times, chartHours, now.Unix()),
 		},
 		"batas": h.Thresholds,
-	})
+	}})
 }
 
 func (h *Handler) Kejadian(c fiber.Ctx) error {
-	list, err := h.Repo.RecentEvents(httpx.IntQuery(c, "limit", 20, 1, 200))
+	list, err := h.Repo.RecentEvents(intQuery(c, "limit", 20, 1, 200))
 	if err != nil {
 		return err
 	}
-	return httpx.OK(c, list)
+	return c.JSON(fiber.Map{"data": list})
 }

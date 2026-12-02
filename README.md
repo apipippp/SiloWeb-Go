@@ -17,7 +17,6 @@ silo-web-go/
 │   ├── auth/                       # model.go, repository.go, handler.go (JWT, login, health)
 │   ├── config/                     # Loader .env & threshold
 │   ├── db/                         # Koneksi SQLite, skema tabel & retensi data
-│   ├── httpx/                      # Helper respons JSON seragam
 │   ├── ingest/                     # model.go, repository.go, service.go (tulis data masuk)
 │   ├── mqtt/                       # Klien broker MQTT (subscribe & publish)
 │   ├── risk/                       # Klasifikasi risiko & histeresis ventilasi (+ test)
