@@ -19,11 +19,10 @@ silo-web-go/
 │   ├── db/                         # Koneksi SQLite, skema tabel & retensi data
 │   ├── ingest/                     # model.go, repository.go, service.go (tulis data masuk)
 │   ├── mqtt/                       # Klien broker MQTT (subscribe & publish)
-│   ├── risk/                       # Klasifikasi risiko & histeresis ventilasi (+ test)
-│   └── sim/                        # Mode simulator lokal tanpa perangkat keras
+│   └── risk/                       # Klasifikasi risiko & histeresis ventilasi (+ test)
 │
 ├── ringkasan/                      # JOB: Monitoring Sensor, Grafik & Log
-│   ├── go/                         # model.go, repository.go, stats.go (+ test), handler.go
+│   ├── go/                         # model.go, repository.go, bucket.go (+ test), handler.go
 │   ├── php/index.php               # Tampilan dashboard sensor
 │   └── assets/                     # ringkasan.css & ringkasan.js
 │
@@ -55,7 +54,6 @@ silo-web-go/
    ```bash
    cp .env.example .env
    ```
-   *(Untuk uji coba tanpa ESP32/MQTT, ubah `SIMULATOR=true` di `.env`.)*
 
 2. Jalankan **Backend Go** (Terminal 1):
    ```bash

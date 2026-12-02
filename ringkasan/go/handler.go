@@ -1,5 +1,4 @@
-// Package ringkasan menangani endpoint telemetri terbaru, grafik riwayat, statistik, dan log kejadian.
-// Menggunakan kontrak Thresholds & Level tunggal dari core/risk agar bebas duplikasi field.
+// Package ringkasan menangani endpoint telemetri terbaru, grafik riwayat, dan log kejadian.
 package ringkasan
 
 import (
@@ -22,7 +21,6 @@ type Handler struct {
 func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
 	api.Get("/telemetri/terbaru", auth, h.Terbaru)
 	api.Get("/telemetri/riwayat", auth, h.Riwayat)
-	api.Get("/statistik", auth, h.Statistik)
 	api.Get("/kejadian", auth, h.Kejadian)
 }
 
@@ -38,8 +36,7 @@ func toPoints(rs []Reading) []Point {
 	for i, r := range rs {
 		lv, _ := risk.Parse(r.Risiko)
 		pts[i] = Point{
-			TS: r.TS, Temp: r.Suhu, Hum: r.Kelembaban, Gas: r.Gas,
-			Risk: lv, Fan: r.Kipas, Buzzer: r.Buzzer, Conveyor: r.Konveyor,
+			TS: r.TS, Temp: r.Suhu, Hum: r.Kelembaban, Gas: r.Gas, Risk: lv,
 		}
 	}
 	return pts
@@ -97,45 +94,6 @@ func (h *Handler) Riwayat(c fiber.Ctx) error {
 		"bucket_detik": bucket,
 		"titik":        Bucketize(toPoints(rs), bucket),
 		"batas":        h.Thresholds,
-	}})
-}
-
-func (h *Handler) Statistik(c fiber.Ctx) error {
-	hours := intQuery(c, "jam", 24, 1, 72)
-	now := time.Now()
-	since := now.Add(-time.Duration(hours) * time.Hour)
-
-	rs, err := h.Repo.ReadingsSince(since.Unix())
-	if err != nil {
-		return err
-	}
-	summary := Compute(toPoints(rs), h.Thresholds)
-
-	times, err := h.Repo.ScanTimesSince(since.Unix())
-	if err != nil {
-		return err
-	}
-	total, err := h.Repo.CountScans()
-	if err != nil {
-		return err
-	}
-	today, err := h.Repo.CountScansSince(startOfDay(now, h.Loc).Unix())
-	if err != nil {
-		return err
-	}
-
-	chartHours := max(6, min(48, hours))
-	return c.JSON(fiber.Map{"data": fiber.Map{
-		"jam":       hours,
-		"ringkasan": summary,
-		"barang": fiber.Map{
-			"total":         total,
-			"hari_ini":      today,
-			"dalam_jendela": len(times),
-			"laju_per_jam":  float64(int(float64(len(times))/float64(hours)*100+0.5)) / 100,
-			"per_jam":       HourlyCounts(times, chartHours, now.Unix()),
-		},
-		"batas": h.Thresholds,
 	}})
 }
 

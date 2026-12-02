@@ -66,11 +66,7 @@ function silo_render_layout(array $page): void
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="icon-sprite" aria-hidden="true" focusable="false">
-    <symbol id="ic-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
     <symbol id="ic-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
-    <symbol id="ic-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 16 4-5 4 3 5-8"/></symbol>
-    <symbol id="ic-thermo" viewBox="0 0 24 24"><path d="M14 14.76V5a3 3 0 0 0-6 0v9.76a5 5 0 1 0 6 0Z"/><path d="M11 11v7"/></symbol>
-    <symbol id="ic-droplet" viewBox="0 0 24 24"><path d="M12 22a8 8 0 0 0 8-8c0-4.4-8-12-8-12S4 9.6 4 14a8 8 0 0 0 8 8Z"/></symbol>
     <symbol id="ic-wind" viewBox="0 0 24 24"><path d="M3 8h12a3 3 0 1 0-3-3"/><path d="M2 12h18a3 3 0 1 1-3 3"/><path d="M4 16h7a3 3 0 1 1-3 3"/></symbol>
     <symbol id="ic-package" viewBox="0 0 24 24"><path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="M3 7v10l9 5 9-5V7"/><path d="M12 12v10"/></symbol>
     <symbol id="ic-fan" viewBox="0 0 24 24"><path d="M12 12c-1.5-2.5-1.2-8 2-9 2-.6 4 1 4 3 0 2-2.7 4.2-6 6Z"/><path d="M12 12c2.9 0 7.6 2.6 7.4 5.9-.2 2.1-2.5 3.2-4.3 2.3C13.4 19.4 12 16 12 12Z"/><path d="M12 12c-1.4 2.5-6.1 5.3-8.5 3.4-1.6-1.3-1.4-3.8.4-4.7C5.7 9.9 9.1 10.4 12 12Z"/><circle cx="12" cy="12" r="2"/></symbol>
@@ -80,7 +76,6 @@ function silo_render_layout(array $page): void
     <symbol id="ic-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
     <symbol id="ic-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5m6 6-6-6 6-6"/></symbol>
     <symbol id="ic-sliders" viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
-    <symbol id="ic-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6m0-10h.01"/></symbol>
     <symbol id="ic-eye" viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
 </svg>
 

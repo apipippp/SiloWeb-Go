@@ -49,9 +49,3 @@ func (r *Repository) InsertEvent(e EventRow) error {
 	)
 	return err
 }
-
-func (r *Repository) HasReadings() (bool, error) {
-	var n int
-	err := r.DB.QueryRow(`SELECT COUNT(*) FROM readings LIMIT 1`).Scan(&n)
-	return n > 0, err
-}

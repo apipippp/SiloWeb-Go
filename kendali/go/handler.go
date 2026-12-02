@@ -1,5 +1,5 @@
 // Package kendali 100% mandiri (tanpa import internal core/*):
-// memvalidasi perintah aktuator lalu meneruskannya ke broker MQTT atau simulator.
+// memvalidasi perintah aktuator lalu meneruskannya ke broker MQTT.
 package kendali
 
 import (

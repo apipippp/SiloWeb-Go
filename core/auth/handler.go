@@ -1,5 +1,5 @@
 // Package auth 100% mandiri (tanpa import internal core/*):
-// JWT middleware, login, profil, logout, dan health check.
+// JWT middleware, login operator, dan health check.
 package auth
 
 import (
@@ -21,8 +21,6 @@ type Handler struct {
 func (h *Handler) Register(api fiber.Router) {
 	api.Get("/health", h.Health)
 	api.Post("/auth/login", h.Login)
-	api.Get("/auth/profil", h.Middleware, h.Profil)
-	api.Post("/auth/logout", h.Middleware, h.Logout)
 }
 
 func (h *Handler) Middleware(c fiber.Ctx) error {
@@ -71,22 +69,6 @@ func (h *Handler) Login(c fiber.Ctx) error {
 		"kedaluwarsa": exp.Unix(),
 		"user":        fiber.Map{"email": u.Email, "nama": u.Nama},
 	}})
-}
-
-func (h *Handler) Profil(c fiber.Ctx) error {
-	email, _ := c.Locals("email").(string)
-	u, err := h.Repo.UserByEmail(email)
-	if err != nil {
-		return err
-	}
-	if u == nil {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"pesan": "Pengguna tidak ditemukan"})
-	}
-	return c.JSON(fiber.Map{"data": fiber.Map{"email": u.Email, "nama": u.Nama}})
-}
-
-func (h *Handler) Logout(c fiber.Ctx) error {
-	return c.JSON(fiber.Map{"pesan": "Berhasil keluar"})
 }
 
 func (h *Handler) Health(c fiber.Ctx) error {

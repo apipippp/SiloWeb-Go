@@ -1,4 +1,4 @@
-// Package ingest menangani penerimaan data telemetri & scan masuk dari MQTT atau simulator
+// Package ingest menangani penerimaan data telemetri & scan masuk dari MQTT
 // lalu menyimpannya ke SQLite dan folder snapshot.
 package ingest
 

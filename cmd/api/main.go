@@ -23,7 +23,6 @@ import (
 	"silo-web-go/core/ingest"
 	mqttclient "silo-web-go/core/mqtt"
 	"silo-web-go/core/risk"
-	"silo-web-go/core/sim"
 	kamera "silo-web-go/kamera/go"
 	kendali "silo-web-go/kendali/go"
 	ringkasan "silo-web-go/ringkasan/go"
@@ -73,44 +72,27 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// 4) Sumber data & kanal kontrol (Simulator atau MQTT)
-	var ctl kendali.Publisher
-	if cfg.Simulator {
-		sm := sim.New(sim.Deps{
-			HasReadings:   ingestRepo.HasReadings,
-			SendTelemetry: ingestSvc.IngestTelemetryJSON,
-			SendScan:      ingestSvc.IngestScanJSON,
-			EvalRisk:      evalRisk,
-			EvalVent:      cfg.Vent.Evaluate,
-		})
-		if err := sm.Backfill(cfg.SimBackfillHours); err != nil {
-			log.Fatalf("gagal mengisi data awal simulator: %v", err)
-		}
-		go sm.Run(ctx)
-		ctl = sm
-		log.Println("MODE SIMULATOR aktif: data dibangkitkan otomatis, MQTT tidak dipakai")
-	} else {
-		mc := mqttclient.New(mqttclient.Options{
-			Broker:         cfg.MQTTBroker,
-			Username:       cfg.MQTTUsername,
-			Password:       cfg.MQTTPassword,
-			TopicTelemetry: cfg.TopicTelemetry,
-			TopicScan:      cfg.TopicScan,
-			TopicControl:   cfg.TopicControl,
-			OnTelemetry: func(raw []byte) {
-				if err := ingestSvc.IngestTelemetryJSON(raw, time.Now()); err != nil {
-					log.Printf("telemetri ditolak: %v", err)
-				}
-			},
-			OnScan: func(raw []byte) {
-				if _, err := ingestSvc.IngestScanJSON(raw, time.Now()); err != nil {
-					log.Printf("scan ditolak: %v", err)
-				}
-			},
-		})
-		mc.Connect()
-		ctl = mc
-	}
+	// 4) Sumber data & kanal kontrol MQTT
+	mc := mqttclient.New(mqttclient.Options{
+		Broker:         cfg.MQTTBroker,
+		Username:       cfg.MQTTUsername,
+		Password:       cfg.MQTTPassword,
+		TopicTelemetry: cfg.TopicTelemetry,
+		TopicScan:      cfg.TopicScan,
+		TopicControl:   cfg.TopicControl,
+		OnTelemetry: func(raw []byte) {
+			if err := ingestSvc.IngestTelemetryJSON(raw, time.Now()); err != nil {
+				log.Printf("telemetri ditolak: %v", err)
+			}
+		},
+		OnScan: func(raw []byte) {
+			if _, err := ingestSvc.IngestScanJSON(raw, time.Now()); err != nil {
+				log.Printf("scan ditolak: %v", err)
+			}
+		},
+	})
+	mc.Connect()
+	var ctl kendali.Publisher = mc
 
 	// 5) Retensi data lama
 	go func() {

@@ -29,8 +29,6 @@ type Config struct {
 	TopicScan      string
 	TopicControl   string
 
-	Simulator        bool
-	SimBackfillHours int
 	RetentionDays    int
 	DeviceTimeoutSec int
 
@@ -87,15 +85,6 @@ func float(key string, def float64) float64 {
 	return def
 }
 
-func boolean(key string, def bool) bool {
-	if v := strings.TrimSpace(os.Getenv(key)); v != "" {
-		if b, err := strconv.ParseBool(v); err == nil {
-			return b
-		}
-	}
-	return def
-}
-
 func Load() Config {
 	LoadDotEnv(".env")
 
@@ -146,8 +135,6 @@ func Load() Config {
 		TopicScan:      str("TOPIC_SCAN", "silo/scm/scan"),
 		TopicControl:   str("TOPIC_CONTROL", "silo/scm/telemetry/control"),
 
-		Simulator:        boolean("SIMULATOR", false),
-		SimBackfillHours: integer("SIM_BACKFILL_HOURS", 6),
 		RetentionDays:    integer("RETENTION_DAYS", 30),
 		DeviceTimeoutSec: integer("DEVICE_TIMEOUT_SEC", 30),
 

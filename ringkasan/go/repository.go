@@ -77,24 +77,6 @@ func (r *Repository) LastScan() (*ScanSummary, error) {
 	return &s, nil
 }
 
-func (r *Repository) ScanTimesSince(ts int64) ([]ScanTime, error) {
-	rows, err := r.DB.Query(`SELECT ts FROM scans WHERE ts >= ? ORDER BY ts ASC`, ts)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-
-	var out []ScanTime
-	for rows.Next() {
-		var st ScanTime
-		if err := rows.Scan(&st.TS); err != nil {
-			return nil, err
-		}
-		out = append(out, st)
-	}
-	return out, rows.Err()
-}
-
 func (r *Repository) RecentEvents(limit int) ([]Event, error) {
 	rows, err := r.DB.Query(`SELECT id, ts, device_id, jenis, level, pesan FROM events ORDER BY ts DESC, id DESC LIMIT ?`, limit)
 	if err != nil {
