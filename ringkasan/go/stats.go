@@ -1,7 +1,7 @@
 // Package stats berisi seluruh perhitungan data: ringkasan statistik,
 // tren (regresi linier), estimasi waktu mencapai batas, distribusi status,
 // agregasi per interval (bucket), dan hitungan barang per jam.
-package stats
+package ringkasan
 
 import (
 	"math"

@@ -1,4 +1,4 @@
-// Package riwayat menangani endpoint daftar barang masuk dan detail tracking batch QR.
+// Package riwayat mandiri: endpoint daftar barang masuk & detail tracking batch QR.
 package riwayat
 
 import (
@@ -7,12 +7,10 @@ import (
 	"github.com/gofiber/fiber/v3"
 
 	"silo-web-go/core/httpx"
-	"silo-web-go/core/model"
-	"silo-web-go/core/store"
 )
 
 type Handler struct {
-	Store *store.Store
+	Repo *Repository
 }
 
 func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
@@ -21,20 +19,20 @@ func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
 	api.Get("/tracking/:kode", auth, h.Detail)
 }
 
-func toTracking(list []model.Scan) []model.TrackingItem {
-	out := make([]model.TrackingItem, 0, len(list))
+func toTracking(list []Scan) []TrackingItem {
+	out := make([]TrackingItem, 0, len(list))
 	for _, sc := range list {
 		var data json.RawMessage
 		if json.Valid([]byte(sc.Payload)) {
 			data = json.RawMessage(sc.Payload)
 		}
-		out = append(out, model.TrackingItem{Scan: sc, Data: data})
+		out = append(out, TrackingItem{Scan: sc, Data: data})
 	}
 	return out
 }
 
 func (h *Handler) Barang(c fiber.Ctx) error {
-	list, err := h.Store.RecentScans(httpx.IntQuery(c, "limit", 20, 1, 200))
+	list, err := h.Repo.RecentScans(httpx.IntQuery(c, "limit", 20, 1, 200))
 	if err != nil {
 		return err
 	}
@@ -42,7 +40,7 @@ func (h *Handler) Barang(c fiber.Ctx) error {
 }
 
 func (h *Handler) Daftar(c fiber.Ctx) error {
-	list, err := h.Store.RecentTracking(httpx.IntQuery(c, "limit", 50, 1, 500))
+	list, err := h.Repo.RecentTracking(httpx.IntQuery(c, "limit", 50, 1, 500))
 	if err != nil {
 		return err
 	}
@@ -50,12 +48,12 @@ func (h *Handler) Daftar(c fiber.Ctx) error {
 }
 
 func (h *Handler) Detail(c fiber.Ctx) error {
-	sc, err := h.Store.TrackingByBatch(c.Params("kode"))
+	sc, err := h.Repo.TrackingByBatch(c.Params("kode"))
 	if err != nil {
 		return err
 	}
 	if sc == nil {
 		return httpx.Fail(c, fiber.StatusNotFound, "Batch tidak ditemukan")
 	}
-	return httpx.OK(c, toTracking([]model.Scan{*sc})[0])
+	return httpx.OK(c, toTracking([]Scan{*sc})[0])
 }

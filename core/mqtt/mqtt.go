@@ -12,17 +12,16 @@ import (
 	mqtt "github.com/eclipse/paho.mqtt.golang"
 
 	"silo-web-go/core/config"
-	"silo-web-go/core/model"
-	"silo-web-go/core/service"
+	"silo-web-go/core/ingest"
 )
 
 type Client struct {
 	cfg config.Config
-	svc *service.Service
+	svc *ingest.Service
 	c   mqtt.Client
 }
 
-func New(cfg config.Config, svc *service.Service) *Client {
+func New(cfg config.Config, svc *ingest.Service) *Client {
 	return &Client{cfg: cfg, svc: svc}
 }
 
@@ -61,7 +60,7 @@ func (m *Client) Connect() {
 }
 
 func (m *Client) onTelemetry(_ mqtt.Client, msg mqtt.Message) {
-	var t model.Telemetry
+	var t ingest.Telemetry
 	if err := json.Unmarshal(msg.Payload(), &t); err != nil {
 		log.Printf("telemetri ditolak (JSON tidak valid): %v", err)
 		return
@@ -72,7 +71,7 @@ func (m *Client) onTelemetry(_ mqtt.Client, msg mqtt.Message) {
 }
 
 func (m *Client) onScan(_ mqtt.Client, msg mqtt.Message) {
-	var p model.ScanPayload
+	var p ingest.ScanPayload
 	if err := json.Unmarshal(msg.Payload(), &p); err != nil {
 		log.Printf("scan ditolak (JSON tidak valid): %v", err)
 		return

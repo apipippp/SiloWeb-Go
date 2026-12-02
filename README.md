@@ -1,9 +1,9 @@
-# Silo SCM Web — Go API + Native PHP (Feature / Job-Based)
+# Silo SCM Web — Go API + Native PHP (Vertical Slice / Per Job)
 
 Dashboard monitoring dan kendali **Silo Raw Material & Conveyor PID** dalam **1 folder repo terpadu**:
 - **Backend utama:** Go (`Fiber v3` + `SQLite` + `Paho MQTT` + `JWT`)
 - **Frontend:** **PHP polos (Native PHP)** — tanpa Laravel, tanpa Composer, tanpa `vendor/`.
-- **Struktur eksplisit berbasis job/fungsi:** tiap fungsi backend (`auth`, `mqtt`, `store`, `risk`, `stats`, dll.) dan tiap menu (`ringkasan`, `riwayat`, `kendali`, `kamera`) dipisah di foldernya sendiri tanpa duplikasi.
+- **Arsitektur Vertical Slice sejati:** tiap folder job (`ringkasan/`, `riwayat/`, `kendali/`, `kamera/`) memiliki **model, query SQLite (`repository.go`), handler Go, view PHP, dan JS/CSS sendiri** — tidak menumpuk di satu file `store.go` atau `model.go` raksasa.
 
 ## Struktur Folder
 
@@ -11,37 +11,35 @@ Dashboard monitoring dan kendali **Silo Raw Material & Conveyor PID** dalam **1 
 silo-web-go/
 ├── go.mod / go.sum                 # Modul Go utama di root
 ├── .env.example                    # Konfigurasi bersama Go & PHP
-├── cmd/api/main.go                 # Entry point server Go Fiber
+├── cmd/api/main.go                 # Entry point: buka DB & rakit semua modul job
 │
-├── core/                           # Modul fungsi inti Go (dipisah per tanggung jawab)
-│   ├── auth/                       # JWT middleware, login, profil, health
-│   ├── config/                     # Loader .env & threshold sensor
+├── core/                           # Infrastruktur lintas-job saja (tanpa query fitur!)
+│   ├── auth/                       # model.go, repository.go, handler.go (JWT, login, health)
+│   ├── config/                     # Loader .env & threshold
+│   ├── db/                         # Koneksi SQLite, skema tabel & retensi data
 │   ├── httpx/                      # Helper respons JSON seragam
-│   ├── model/                      # Struct Reading, Scan, Event, User
-│   ├── mqtt/                       # Klien broker MQTT (Pub/Sub)
-│   ├── risk/                       # Klasifikasi risiko & histeresis ventilasi
-│   ├── service/                    # Pemrosesan telemetri & scan masuk
-│   ├── sim/                        # Mode simulator data lokal
-│   ├── stats/                      # Agregasi grafik & statistik
-│   └── store/                      # Repository SQLite
+│   ├── ingest/                     # model.go, repository.go, service.go (tulis data masuk)
+│   ├── mqtt/                       # Klien broker MQTT (subscribe & publish)
+│   ├── risk/                       # Klasifikasi risiko & histeresis ventilasi (+ test)
+│   └── sim/                        # Mode simulator lokal tanpa perangkat keras
 │
 ├── ringkasan/                      # JOB: Monitoring Sensor, Grafik & Log
-│   ├── go/handler.go               # GET /api/telemetri/terbaru, /riwayat, /statistik, /kejadian
+│   ├── go/                         # model.go, repository.go, stats.go (+ test), handler.go
 │   ├── php/index.php               # Tampilan dashboard sensor
-│   └── assets/ringkasan.js         # Polling sensor & Chart.js (murni monitoring)
+│   └── assets/ringkasan.js         # Polling sensor & Chart.js
 │
 ├── riwayat/                        # JOB: Riwayat Tracking & Detail Batch QR
-│   ├── go/handler.go               # GET /api/barang, /api/tracking, /api/tracking/:kode
+│   ├── go/                         # model.go, repository.go, handler.go
 │   ├── php/index.php & detail.php  # Tabel riwayat & halaman detail batch
 │   └── assets/riwayat.js           # Fetch tabel, detail, peta & snapshot
 │
-├── kendali/                        # JOB: Kontrol Aktuator & Mode Operasi (eksplisit tanpa sensor)
+├── kendali/                        # JOB: Kontrol Aktuator & Mode Operasi
 │   ├── go/handler.go               # POST /api/kontrol (fan, vent, mode, conveyor, reject)
 │   ├── php/index.php               # Mode AUTO/MANUAL, Kipas, Ventilasi, Konveyor, Servo Rejector
 │   └── assets/kendali.js           # Pengirim perintah kontrol & status aktuator
 │
 ├── kamera/                         # JOB: Live Kamera Konveyor & Galeri Snapshot
-│   ├── go/handler.go               # GET /api/snapshots/:file & /api/kamera/snapshots
+│   ├── go/                         # model.go, repository.go, handler.go (100% mandiri!)
 │   ├── php/index.php               # Live stream MJPEG + status ESP32 + galeri foto
 │   └── assets/kamera.css & kamera.js
 │

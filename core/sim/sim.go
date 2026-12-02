@@ -14,13 +14,13 @@ import (
 	"sync"
 	"time"
 
-	"silo-web-go/core/model"
+	"silo-web-go/core/ingest"
 	"silo-web-go/core/risk"
-	"silo-web-go/core/service"
 )
 
 type Sim struct {
-	svc *service.Service
+	svc *ingest.Service
+	ventCfg risk.VentThresholds
 
 	mu         sync.Mutex
 	rng        *rand.Rand
@@ -34,9 +34,9 @@ type Sim struct {
 	lvl        risk.Level
 }
 
-func New(svc *service.Service) *Sim {
+func New(svc *ingest.Service, ventCfg risk.VentThresholds) *Sim {
 	return &Sim{
-		svc: svc, rng: rand.New(rand.NewSource(time.Now().UnixNano())),
+		svc: svc, ventCfg: ventCfg, rng: rand.New(rand.NewSource(time.Now().UnixNano())),
 		temp: 30, hum: 58, gas: 1200, mode: "AUTO", conveyorOn: true, lvl: risk.Normal,
 	}
 }
@@ -83,10 +83,10 @@ func (s *Sim) Backfill(hours int) error {
 	if hours <= 0 {
 		return nil
 	}
-	if last, err := s.svc.Store.LatestReading(); err != nil || last != nil {
+	if has, err := s.svc.Repo.HasReadings(); err != nil || has {
 		return err
 	}
-	th := s.svc.Cfg.Thresholds
+	th := s.svc.Thresholds
 	now := time.Now()
 	step := 30 * time.Second
 	n := int(time.Duration(hours) * time.Hour / step)
@@ -105,16 +105,16 @@ func (s *Sim) Backfill(hours int) error {
 
 		lvl = th.Evaluate(lvl, t, h, g)
 		fan = lvl != risk.Normal
-		vent = s.svc.Cfg.Vent.Evaluate(vent, t, h, g)
+		vent = s.ventCfg.Evaluate(vent, t, h, g)
 
 		conv := "RUNNING"
 		if i%10 == 0 {
 			conv = "SCANNING"
 		}
-		err := s.svc.IngestTelemetry(model.Telemetry{
+		err := s.svc.IngestTelemetry(ingest.Telemetry{
 			DeviceID: "silo-01", Temperature: ptr(t), Humidity: ptr(h), GasLevel: ptr(g),
-			RiskLevel: string(lvl), ExhaustFan: model.OnOff(fan), BuzzerAlarm: model.OnOff(lvl == risk.Critical),
-			ControlMode: "AUTO", ConveyorStatus: conv, DistanceCM: 20, VentOpen: model.OnOff(vent),
+			RiskLevel: string(lvl), ExhaustFan: ingest.OnOff(fan), BuzzerAlarm: ingest.OnOff(lvl == risk.Critical),
+			ControlMode: "AUTO", ConveyorStatus: conv, DistanceCM: 20, VentOpen: ingest.OnOff(vent),
 		}, at)
 		if err != nil {
 			return err
@@ -144,7 +144,7 @@ func (s *Sim) Run(ctx context.Context) {
 
 func (s *Sim) tick(now time.Time) {
 	s.mu.Lock()
-	th := s.svc.Cfg.Thresholds
+	th := s.svc.Thresholds
 
 	t, h, g := profile(now)
 	dt, dh, dg := fanEffect(s.fan)
@@ -159,7 +159,7 @@ func (s *Sim) tick(now time.Time) {
 	s.lvl = th.Evaluate(s.lvl, s.temp, s.hum, s.gas)
 	if s.mode == "AUTO" {
 		s.fan = s.lvl != risk.Normal
-		s.vent = s.svc.Cfg.Vent.Evaluate(s.vent, s.temp, s.hum, s.gas)
+		s.vent = s.ventCfg.Evaluate(s.vent, s.temp, s.hum, s.gas)
 	}
 
 	// siklus konveyor: 8 tick bergerak, 2 tick scanning, lalu barang masuk
@@ -174,10 +174,10 @@ func (s *Sim) tick(now time.Time) {
 		}
 	}
 
-	tel := model.Telemetry{
+	tel := ingest.Telemetry{
 		DeviceID: "silo-01", Temperature: ptr(s.temp), Humidity: ptr(s.hum), GasLevel: ptr(s.gas),
-		RiskLevel: string(s.lvl), ExhaustFan: model.OnOff(s.fan), BuzzerAlarm: model.OnOff(s.lvl == risk.Critical),
-		ControlMode: s.mode, ConveyorStatus: conv, DistanceCM: dist, VentOpen: model.OnOff(s.vent),
+		RiskLevel: string(s.lvl), ExhaustFan: ingest.OnOff(s.fan), BuzzerAlarm: ingest.OnOff(s.lvl == risk.Critical),
+		ControlMode: s.mode, ConveyorStatus: conv, DistanceCM: dist, VentOpen: ingest.OnOff(s.vent),
 	}
 	s.mu.Unlock()
 
@@ -247,7 +247,7 @@ func (s *Sim) ingestBarcode(at time.Time) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	var p model.ScanPayload
+	var p ingest.ScanPayload
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return false, err
 	}

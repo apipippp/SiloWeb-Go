@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -17,11 +18,11 @@ import (
 
 	"silo-web-go/core/auth"
 	"silo-web-go/core/config"
+	"silo-web-go/core/db"
 	"silo-web-go/core/httpx"
+	"silo-web-go/core/ingest"
 	mqttclient "silo-web-go/core/mqtt"
-	"silo-web-go/core/service"
 	"silo-web-go/core/sim"
-	"silo-web-go/core/store"
 	kamera "silo-web-go/kamera/go"
 	kendali "silo-web-go/kendali/go"
 	ringkasan "silo-web-go/ringkasan/go"
@@ -35,17 +36,19 @@ func main() {
 		log.Println("PERINGATAN: JWT_SECRET masih bawaan. Ganti di berkas .env sebelum produksi.")
 	}
 
-	st, err := store.Open(cfg.DBPath)
+	conn, err := db.Open(cfg.DBPath)
 	if err != nil {
 		log.Fatalf("gagal membuka database: %v", err)
 	}
-	defer st.Close()
+	defer conn.Close()
 
+	// Auth mandiri
+	authRepo := &auth.Repository{DB: conn}
 	hash, err := bcrypt.GenerateFromPassword([]byte(cfg.AdminPass), bcrypt.DefaultCost)
 	if err != nil {
 		log.Fatal(err)
 	}
-	if err := st.UpsertUser(strings.ToLower(cfg.AdminEmail), cfg.AdminName, string(hash)); err != nil {
+	if err := authRepo.UpsertUser(strings.ToLower(cfg.AdminEmail), cfg.AdminName, string(hash)); err != nil {
 		log.Fatalf("gagal membuat akun admin: %v", err)
 	}
 
@@ -55,14 +58,15 @@ func main() {
 		loc = time.FixedZone("WIB", 7*3600)
 	}
 
-	svc := service.New(st, cfg)
+	snapshotDir := filepath.Join(filepath.Dir(cfg.DBPath), "snapshots")
+	ingestSvc := ingest.New(&ingest.Repository{DB: conn}, cfg.Thresholds, snapshotDir)
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
 	var ctl kendali.Publisher
 	if cfg.Simulator {
-		sm := sim.New(svc)
+		sm := sim.New(ingestSvc, cfg.Vent)
 		if err := sm.Backfill(cfg.SimBackfillHours); err != nil {
 			log.Fatalf("gagal mengisi data awal simulator: %v", err)
 		}
@@ -70,7 +74,7 @@ func main() {
 		ctl = sm
 		log.Println("MODE SIMULATOR aktif: data dibangkitkan otomatis, MQTT tidak dipakai")
 	} else {
-		mc := mqttclient.New(cfg, svc)
+		mc := mqttclient.New(cfg, ingestSvc)
 		mc.Connect()
 		ctl = mc
 	}
@@ -79,7 +83,7 @@ func main() {
 	go func() {
 		purge := func() {
 			cutoff := time.Now().AddDate(0, 0, -cfg.RetentionDays).Unix()
-			if err := st.PurgeOlderThan(cutoff); err != nil {
+			if err := db.PurgeOlderThan(conn, cutoff); err != nil {
 				log.Printf("gagal membersihkan data lama: %v", err)
 			}
 		}
@@ -103,16 +107,32 @@ func main() {
 		AllowHeaders: []string{"Origin", "Content-Type", "Accept", "Authorization"},
 	}))
 
-	// Daftarkan semua modul API sesuai pembagian job
+	// Daftarkan tiap modul job secara terpisah & eksplisit
 	api := app.Group("/api")
 
-	authH := &auth.Handler{Store: st, Cfg: cfg}
+	authH := &auth.Handler{Repo: authRepo, JWTSecret: cfg.JWTSecret, JWTHours: cfg.JWTHours}
 	authH.Register(api)
 
-	(&ringkasan.Handler{Store: st, Cfg: cfg, Loc: loc}).Register(api, authH.Middleware)
-	(&riwayat.Handler{Store: st}).Register(api, authH.Middleware)
-	(&kendali.Handler{Ctl: ctl}).Register(api, authH.Middleware)
-	(&kamera.Handler{Store: st, Cfg: cfg}).Register(api, authH.Middleware)
+	(&ringkasan.Handler{
+		Repo:             &ringkasan.Repository{DB: conn},
+		Thresholds:       cfg.Thresholds,
+		Vent:             cfg.Vent,
+		DeviceTimeoutSec: cfg.DeviceTimeoutSec,
+		Loc:              loc,
+	}).Register(api, authH.Middleware)
+
+	(&riwayat.Handler{
+		Repo: &riwayat.Repository{DB: conn},
+	}).Register(api, authH.Middleware)
+
+	(&kendali.Handler{
+		Ctl: ctl,
+	}).Register(api, authH.Middleware)
+
+	(&kamera.Handler{
+		Repo:        &kamera.Repository{DB: conn},
+		SnapshotDir: snapshotDir,
+	}).Register(api, authH.Middleware)
 
 	go func() {
 		<-ctx.Done()
