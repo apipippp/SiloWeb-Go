@@ -11,7 +11,6 @@ ob_start();
         <h1>Halo, Operator</h1>
     </div>
     <div class="top-tools">
-        <a href="/kamera" class="btn btn-primary" style="padding:8px 14px;border-radius:999px;font-size:13px;"><svg class="icon" style="width:16px;height:16px;"><use href="#ic-scan"/></svg>Lihat Kamera</a>
         <span class="pill"><span class="dot" id="conn-dot"></span><span id="conn-text">Menghubungkan…</span></span>
         <span class="pill" id="jam-bar">--:--</span>
     </div>

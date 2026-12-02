@@ -33,11 +33,10 @@ function silo_render_layout(array $page): void
     $token   = $needApi ? silo_token() : null;
 
     $menu = [
-        ['url' => '/',          'ikon' => 'ic-grid',    'label' => 'Ringkasan',        'short' => 'Ringkasan', 'key' => 'ringkasan'],
-        ['url' => '/riwayat',   'ikon' => 'ic-package', 'label' => 'Riwayat tracking', 'short' => 'Riwayat',   'key' => 'riwayat'],
-        ['url' => '/kendali',   'ikon' => 'ic-sliders', 'label' => 'Kendali perangkat','short' => 'Kendali',   'key' => 'kendali'],
-        ['url' => '/kamera',    'ikon' => 'ic-scan',    'label' => 'Lihat Kamera',     'short' => 'Kamera',    'key' => 'kamera'],
-        ['url' => '/informasi', 'ikon' => 'ic-info',    'label' => 'Informasi sistem', 'short' => 'Informasi', 'key' => 'informasi'],
+        ['url' => '/',        'ikon' => 'ic-grid',    'label' => 'Ringkasan',         'short' => 'Ringkasan', 'key' => 'ringkasan'],
+        ['url' => '/riwayat', 'ikon' => 'ic-package', 'label' => 'Riwayat tracking',  'short' => 'Riwayat',   'key' => 'riwayat'],
+        ['url' => '/kendali', 'ikon' => 'ic-sliders', 'label' => 'Kendali perangkat', 'short' => 'Kendali',   'key' => 'kendali'],
+        ['url' => '/kamera',  'ikon' => 'ic-scan',    'label' => 'Lihat Kamera',      'short' => 'Kamera',    'key' => 'kamera'],
     ];
     ?>
 <!doctype html>

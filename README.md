@@ -1,11 +1,11 @@
 # Silo SCM Web — Go API + Native PHP (Feature / Job-Based)
 
-Dashboard monitoring dan kendali **Silo Raw Material & Conveyor PID** dengan arsitektur **1 folder terpadu**:
+Dashboard monitoring dan kendali **Silo Raw Material & Conveyor PID** dalam **1 folder repo terpadu**:
 - **Backend utama:** Go (`Fiber v3` + `SQLite` + `Paho MQTT` + `JWT`)
 - **Frontend:** **PHP polos (Native PHP)** — tanpa Laravel, tanpa Composer, tanpa `vendor/`.
-- **Struktur folder berbasis job/menu:** setiap fitur utama punya folder sendiri (`ringkasan/`, `riwayat/`, `kendali/`, `kamera/`, `informasi/`) lengkap dengan subfolder `go/`, `php/`, dan `assets/`.
+- **Struktur eksplisit berbasis job/fungsi:** tiap fungsi backend (`auth`, `mqtt`, `store`, `risk`, `stats`, dll.) dan tiap menu (`ringkasan`, `riwayat`, `kendali`, `kamera`) dipisah di foldernya sendiri tanpa duplikasi.
 
-## Struktur Folder (Berdasarkan Job)
+## Struktur Folder
 
 ```text
 silo-web-go/
@@ -13,7 +13,7 @@ silo-web-go/
 ├── .env.example                    # Konfigurasi bersama Go & PHP
 ├── cmd/api/main.go                 # Entry point server Go Fiber
 │
-├── core/                           # Fondasi inti Go (dipakai semua job)
+├── core/                           # Modul fungsi inti Go (dipisah per tanggung jawab)
 │   ├── auth/                       # JWT middleware, login, profil, health
 │   ├── config/                     # Loader .env & threshold sensor
 │   ├── httpx/                      # Helper respons JSON seragam
@@ -25,29 +25,25 @@ silo-web-go/
 │   ├── stats/                      # Agregasi grafik & statistik
 │   └── store/                      # Repository SQLite
 │
-├── ringkasan/                      # JOB: Menu Ringkasan & Grafik Lingkungan
+├── ringkasan/                      # JOB: Monitoring Sensor, Grafik & Log
 │   ├── go/handler.go               # GET /api/telemetri/terbaru, /riwayat, /statistik, /kejadian
-│   ├── php/index.php               # Tampilan halaman Ringkasan
-│   └── assets/ringkasan.js         # Polling sensor + Chart.js
+│   ├── php/index.php               # Tampilan dashboard sensor
+│   └── assets/ringkasan.js         # Polling sensor & Chart.js (murni monitoring)
 │
-├── riwayat/                        # JOB: Menu Riwayat Tracking & Detail Batch QR
+├── riwayat/                        # JOB: Riwayat Tracking & Detail Batch QR
 │   ├── go/handler.go               # GET /api/barang, /api/tracking, /api/tracking/:kode
 │   ├── php/index.php & detail.php  # Tabel riwayat & halaman detail batch
 │   └── assets/riwayat.js           # Fetch tabel, detail, peta & snapshot
 │
-├── kendali/                        # JOB: Menu Kendali Aktuator & Servo Rejector
+├── kendali/                        # JOB: Kontrol Aktuator & Mode Operasi (eksplisit tanpa sensor)
 │   ├── go/handler.go               # POST /api/kontrol (fan, vent, mode, conveyor, reject)
-│   ├── php/index.php               # Mode AUTO/MANUAL, switch & tombol Dorong Servo
-│   └── assets/kendali.js           # Pengirim perintah kontrol real-time
+│   ├── php/index.php               # Mode AUTO/MANUAL, Kipas, Ventilasi, Konveyor, Servo Rejector
+│   └── assets/kendali.js           # Pengirim perintah kontrol & status aktuator
 │
-├── kamera/                         # JOB: Menu Lihat Kamera & Galeri Snapshot
+├── kamera/                         # JOB: Live Kamera Konveyor & Galeri Snapshot
 │   ├── go/handler.go               # GET /api/snapshots/:file & /api/kamera/snapshots
 │   ├── php/index.php               # Live stream MJPEG + status ESP32 + galeri foto
 │   └── assets/kamera.css & kamera.js
-│
-├── informasi/                      # JOB: Menu Informasi Sistem & Serial Plotter PID
-│   ├── php/index.php               # Pinout ESP32, UART2, Plotter PID, Code Logic, MQTT
-│   └── assets/informasi.css & informasi.js
 │
 ├── shared/                         # Komponen tipis bersama frontend PHP
 │   ├── php/config.php, token.php, layout.php
@@ -68,7 +64,6 @@ silo-web-go/
    ```bash
    go run ./cmd/api
    ```
-   API aktif di `http://localhost:3000/api/health`.
 
 3. Jalankan **Frontend PHP Native** (Terminal 2):
    ```bash
@@ -76,14 +71,9 @@ silo-web-go/
    ```
    Buka di browser: `http://localhost:8000`
 
-## Pengujian Unit Go
+## Pengujian & Build ARM64 (Raspberry Pi)
 
 ```bash
 go test ./...
-```
-
-## Build Binary untuk Raspberry Pi (ARM64)
-
-```bash
 GOOS=linux GOARCH=arm64 go build -o silo-api-arm64 ./cmd/api
 ```

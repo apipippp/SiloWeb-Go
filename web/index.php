@@ -12,7 +12,7 @@ $path = '/' . trim($uri, '/');
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 // 1) Layani aset statis per modul job: /assets/{modul}/{file}
-if (preg_match('#^/assets/(shared|ringkasan|riwayat|kendali|kamera|informasi)/([a-zA-Z0-9._-]+)$#', $path, $m)) {
+if (preg_match('#^/assets/(shared|ringkasan|riwayat|kendali|kamera)/([a-zA-Z0-9._-]+)$#', $path, $m)) {
     $file = $root . DIRECTORY_SEPARATOR . $m[1] . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . $m[2];
     if (is_file($file)) {
         $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));
@@ -73,11 +73,6 @@ if ($path === '/kendali') {
 
 if ($path === '/kamera') {
     require $root . '/kamera/php/index.php';
-    exit;
-}
-
-if ($path === '/informasi') {
-    require $root . '/informasi/php/index.php';
     exit;
 }
 

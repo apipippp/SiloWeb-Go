@@ -1,3 +1,4 @@
+// Modul Kendali: khusus kontrol mode & status aktuator (tanpa duplikasi monitoring sensor).
 (function () {
   const S = window.Silo;
   const $ = (id) => document.getElementById(id);
@@ -11,7 +12,7 @@
     $(id).setAttribute('aria-checked', aktif ? 'true' : 'false');
   }
 
-  function render(d) {
+  function renderStatusAktuator(d) {
     const r = d.pembacaan;
     if (!r) {
       setKoneksi(false, 'Belum ada data');
@@ -19,33 +20,32 @@
     }
 
     setKoneksi(d.online, d.online ? 'Perangkat online' : 'Offline · ' + d.umur_detik + ' dtk');
-    $('updated').textContent = 'Data terakhir ' + S.jamDetik(r.ts);
-    $('v-suhu').textContent = S.fmt(r.suhu, 1);
-    $('v-hum').textContent = S.fmt(r.kelembaban, 0);
-    $('v-gas').textContent = S.fmt(r.gas, 0);
-    $('v-jarak').textContent = S.fmt(r.jarak_cm, 0);
-
-    const badge = $('v-risk');
-    badge.className = 'badge ' + S.riskClass(r.risiko);
-    badge.textContent = r.risiko;
 
     const manual = String(r.mode || '').toUpperCase() === 'MANUAL';
     const convUp = String(r.konveyor || '').toUpperCase();
-    const convLabel = { RUNNING: 'Berjalan', STOPPED: 'Berhenti', SCANNING: 'Memindai QR', ERROR: 'Tahan / Invalid' }[convUp] || convUp.toLowerCase();
+    const convLabel = {
+      RUNNING: 'Berjalan',
+      STOPPED: 'Berhenti',
+      SCANNING: 'Memindai QR',
+      ERROR: 'Tahan / Invalid',
+    }[convUp] || convUp.toLowerCase();
+
     $('v-mode').textContent = 'mode ' + (manual ? 'manual' : 'otomatis');
     $('btn-mode-auto').classList.toggle('is-active', !manual);
     $('btn-mode-manual').classList.toggle('is-active', manual);
+
     setSwitch('sw-fan', r.kipas);
     setSwitch('sw-vent', r.ventilasi);
     setSwitch('sw-conv', convUp === 'RUNNING');
+
     $('s-fan').textContent = (r.kipas ? 'Menyala' : 'Mati') + ' · ' + (manual ? 'manual' : 'otomatis');
     $('s-vent').textContent = r.ventilasi ? 'Terbuka' : 'Tertutup';
     $('s-conv').textContent = convLabel + (manual ? ' · manual' : '');
   }
 
-  async function muatTerbaru() {
+  async function muatStatus() {
     try {
-      render((await S.api.get('/telemetri/terbaru')).data.data);
+      renderStatusAktuator((await S.api.get('/telemetri/terbaru')).data.data);
     } catch (e) {
       setKoneksi(false, 'API tidak terjangkau');
     }
@@ -76,10 +76,12 @@
       if (perintah.conveyor) setSwitch('sw-conv', perintah.conveyor === 'START');
       if (perintah.reject === 'PUSH' && $('s-reject')) {
         $('s-reject').textContent = 'Mendorong 0° → 90° → 0°…';
-        setTimeout(() => { $('s-reject').textContent = 'Standby 0° · GPIO 23 (otomatis dorong saat INVALID)'; }, 1200);
+        setTimeout(() => {
+          $('s-reject').textContent = 'Standby 0° · GPIO 23 (otomatis dorong saat INVALID)';
+        }, 1200);
       }
       pesan('Terkirim: ' + Object.entries(perintah).map(([k, v]) => k + ' → ' + v).join(', '), 'ok');
-      setTimeout(muatTerbaru, 900);
+      setTimeout(muatStatus, 900);
     } catch (e) {
       pesan(S.pesanGalat(e), 'err');
     } finally {
@@ -99,6 +101,6 @@
       kirim(JSON.parse(aktif ? sw.dataset.off : sw.dataset.on), sw);
     }));
 
-  muatTerbaru();
-  setInterval(muatTerbaru, 2500);
+  muatStatus();
+  setInterval(muatStatus, 2500);
 })();
