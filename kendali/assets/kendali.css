@@ -1,5 +1,4 @@
 .profile { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
-.av { width: 38px; height: 38px; border-radius: 14px; display: grid; place-items: center; font-weight: 700; color: #fff; background: linear-gradient(135deg, #c084fc, #f472b6); flex: none; }
 .av-lg { width: 72px; height: 72px; border-radius: 50%; font-size: 28px; }
 
 .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding: 5px; border-radius: 16px; background: #efe6fd; border: 1.5px solid #d9c6fa; }

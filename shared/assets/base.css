@@ -41,6 +41,7 @@ h2 { font-size: 16px; margin: 2px 0 0; }
 .btn-primary { background: linear-gradient(135deg, #c4b5fd, #f9a8d4 60%, #fde68a); border-color: #c084fc; }
 .btn[hidden] { display: none; }
 .empty { color: var(--muted); text-align: center; padding: 24px 0; list-style: none; }
+.av { width: 38px; height: 38px; border-radius: 14px; display: grid; place-items: center; font-weight: 700; color: #fff; background: linear-gradient(135deg, #c084fc, #f472b6); flex: none; }
 .stack { display: grid; gap: 10px; }
 .stack-main { display: flex; flex-direction: column; gap: 20px; }
 .back { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--muted); font-weight: 600; }
