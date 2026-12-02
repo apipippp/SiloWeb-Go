@@ -1,0 +1,20 @@
+# Environment & secrets
+.env
+
+# Compiled Go binaries
+silo-api
+silo-api.exe
+silo-api-arm64
+*.exe
+
+# SQLite runtime database & captured snapshots
+data/*.db
+data/*.db-shm
+data/*.db-wal
+data/snapshots/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

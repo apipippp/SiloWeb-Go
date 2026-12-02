@@ -1,0 +1,156 @@
+/* Halaman Informasi Sistem — Pinout ESP32, Serial Plotter PID, Logic & MQTT */
+.info-jump{display:flex;flex-wrap:wrap;gap:10px}
+.jump-pill{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;background:#fff;border:1.5px solid #dfd0fa;color:var(--ink);font-weight:700;font-size:12.5px;text-decoration:none;box-shadow:0 3px 10px rgba(124,58,237,.06);transition:transform .15s,background .15s,border-color .15s}
+.jump-pill:hover{background:#f5efff;border-color:var(--purple);transform:translateY(-1px)}
+
+.sec-head{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-bottom:18px}
+.sec-head-row{width:100%;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sec-head h2,.sec-head-row h2{font-family:"Bricolage Grotesque",sans-serif;font-size:21px;margin:2px 0 0;line-height:1.25}
+
+/* Filter Chips */
+.chip-bar{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid #dfd0fa;background:#fff;color:#634f88;padding:7px 13px;border-radius:999px;font-size:12px;font-weight:700;transition:all .15s}
+.chip:hover{background:#f4ecff;color:var(--ink)}
+.chip.is-active{background:linear-gradient(135deg,#ddd6fe,#fbcfe8 65%,#fef08a);color:var(--ink);border-color:#c084fc;box-shadow:0 4px 12px rgba(167,139,250,.22)}
+
+/* ESP32 Datasheet Pinout Diagram — Full-width roomy layout */
+.pinout-layout{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+.pinout-scroll{overflow-x:auto;padding-bottom:4px}
+.esp-sheet{display:grid;grid-template-columns:minmax(275px,1fr) 172px minmax(275px,1fr);gap:10px;align-items:stretch;min-width:760px;background:#f8f4ff;border:1.5px solid #dfd0fa;border-radius:22px;padding:22px 20px}
+.pin-col{display:flex;flex-direction:column;gap:6px;justify-content:center;min-width:0}
+.pin-row{display:flex;align-items:center;gap:8px;padding:4px 9px;border-radius:10px;border:1.5px solid transparent;background:transparent;cursor:pointer;text-align:left;transition:all .15s;min-height:32px;width:100%}
+.pin-col.left .pin-row{justify-content:flex-end;text-align:right}
+.pin-col.right .pin-row{justify-content:flex-start;text-align:left}
+.pin-row:hover{background:#fff;border-color:#d8c5fa}
+.pin-row.is-selected{background:#fff;border-color:var(--purple-d);box-shadow:0 4px 14px rgba(124,58,237,.16)}
+.pin-row.is-dim{opacity:.25}
+.pin-row.is-unused .pin-use{display:none}
+.pin-row.is-unused .pin-ds{opacity:.56}
+
+.pin-use{font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;white-space:nowrap;letter-spacing:.01em;border:1px solid transparent;flex:none}
+.cat-sensor{background:#dbeafe;color:#1d4ed8;border-color:#93c5fd}
+.cat-aktuator{background:#fce7f3;color:#be185d;border-color:#f9a8d4}
+.cat-display{background:#fef3c7;color:#b45309;border-color:#fcd34d}
+.cat-uart{background:#ede9fe;color:#6d28d9;border-color:#c4b5fd}
+.cat-power{background:#fee2e2;color:#b91c1c;border-color:#fca5a5}
+.cat-gnd{background:#e5e7eb;color:#374151;border-color:#cbd5e1}
+
+.pin-ds{font-family:"IBM Plex Mono",monospace;font-size:10.5px;color:#5c4b7d;white-space:nowrap}
+.pin-pad{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:22px;padding:0 6px;border-radius:6px;font-family:"IBM Plex Mono",monospace;font-size:10.5px;font-weight:700;background:#2a223b;color:#f5f0ff;border:1px solid #4c3d6b;flex:none}
+.pin-row.is-used .pin-pad{background:#6d28d9;border-color:#a78bfa;color:#fff}
+.pin-row.is-pwr .pin-pad{background:#b91c1c;border-color:#f87171;color:#fff}
+.pin-row.is-gnd .pin-pad{background:#334155;border-color:#94a3b8;color:#fff}
+
+/* ESP32 Board Center PCB */
+.esp-pcb{position:relative;margin:0 4px;border-radius:18px;background:linear-gradient(180deg,#1e1b2e 0%,#26203a 100%);border:2px solid #473a66;color:#e9e2fb;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:14px 12px 12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06),0 10px 24px rgba(30,27,46,.22)}
+.esp-ant{width:92px;height:28px;border:1.5px solid #c9a24b;border-bottom:0;border-radius:4px 4px 0 0;background:repeating-linear-gradient(90deg,rgba(201,162,75,.28) 0 4px,transparent 4px 9px);margin-bottom:4px}
+.esp-shield{width:124px;padding:20px 10px;border-radius:9px;background:linear-gradient(145deg,#cbd5e1,#94a3b8);color:#1e293b;text-align:center;border:1.5px solid #e2e8f0;box-shadow:inset 0 1px 2px rgba(255,255,255,.8)}
+.esp-shield strong{display:block;font-family:"IBM Plex Mono",monospace;font-size:11.5px;letter-spacing:.04em}
+.esp-shield small{display:block;font-size:9.5px;font-weight:700;opacity:.78;margin-top:4px}
+.esp-meta{text-align:center;font-family:"IBM Plex Mono",monospace;font-size:10px;color:#b8aad6;line-height:1.55;margin:14px 0}
+.esp-btns{display:flex;justify-content:space-between;width:100%;padding:0 10px;margin-bottom:10px}
+.esp-btn{font-family:"IBM Plex Mono",monospace;font-size:9px;background:#3a3154;border:1px solid #6b5b95;color:#e9e2fb;padding:3px 8px;border-radius:5px}
+.esp-usb{width:58px;height:20px;border-radius:5px;background:linear-gradient(180deg,#cbd5e1,#64748b);border:1px solid #e2e8f0;font-family:"IBM Plex Mono",monospace;font-size:8.5px;color:#0f172a;font-weight:700;display:grid;place-items:center}
+
+/* Pin Inspector — Horizontal roomy strip below board */
+.pin-inspector{background:#fff;border:1.5px solid #dfd0fa;border-radius:20px;padding:18px 20px;display:grid;gap:14px}
+.pin-ins-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.pin-ins-head h3{margin:2px 0 0;font-family:"Bricolage Grotesque",sans-serif;font-size:19px}
+.pin-kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0}
+.pin-kv > div{background:#f8f4ff;border:1px solid #e7dbfb;border-radius:14px;padding:11px 13px;min-width:0}
+.pin-kv dt{font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pin-kv dd{margin:5px 0 0;font-size:13px;font-weight:600;line-height:1.5;color:var(--ink);word-break:break-word}
+
+/* UART Cross-Wiring Visual */
+.uart-bridge{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,auto) minmax(0,1fr);gap:16px;align-items:center;margin-top:18px;padding:18px 20px;border-radius:20px;background:#f7f2ff;border:1.5px solid #dfd0fa}
+.uart-node{background:#fff;border:1.5px solid #e4d7fb;border-radius:16px;padding:14px 16px;min-width:0}
+.uart-node strong{display:block;font-size:14px;margin-bottom:8px}
+.uart-node ul{margin:0;padding-left:18px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#4a386d;display:grid;gap:6px;line-height:1.45}
+.uart-wires{display:grid;gap:8px;text-align:center;font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:700}
+.wire-pill{padding:7px 12px;border-radius:999px;white-space:nowrap}
+.wire-tx{background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd}
+.wire-rx{background:#fce7f3;color:#be185d;border:1px solid #f9a8d4}
+.wire-gnd{background:#e2e8f0;color:#334155;border:1px solid #94a3b8}
+
+/* Readable wrapped tables for Informasi (override dashboard.css nowrap) */
+.info-tbl{min-width:640px}
+.info-tbl th{padding:6px 12px 10px}
+.info-tbl td{white-space:normal;vertical-align:middle;line-height:1.48;padding:12px 13px}
+.info-tbl td.col-pin{white-space:nowrap;width:135px}
+.info-tbl td.col-cat{white-space:nowrap;width:115px}
+.info-tbl td.col-qos{white-space:nowrap;width:58px;text-align:center}
+
+/* Serial Plotter PID */
+.plotter-top{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
+.plotter-shell{background:#161024;border:2px solid #352754;border-radius:20px;padding:16px 18px;color:#eef2ff;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.plotter-legend{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:12px}
+.legend-items{display:flex;flex-wrap:wrap;gap:14px}
+.leg{display:inline-flex;align-items:center;gap:7px;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#e2d9f8}
+.leg i{width:16px;height:3px;border-radius:2px;display:inline-block}
+.plotter-canvas-wrap{position:relative;height:320px;width:100%}
+.plotter-canvas-wrap canvas{width:100%;height:100%;display:block;border-radius:12px}
+.plotter-stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin-top:14px}
+.pstat{background:rgba(255,255,255,.06);border:1px solid rgba(167,139,250,.22);border-radius:13px;padding:10px 12px;min-width:0}
+.pstat small{display:block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:#b8aad6;font-weight:700}
+.pstat strong{display:block;font-family:"IBM Plex Mono",monospace;font-size:14.5px;margin-top:4px;color:#fff;word-break:break-word}
+
+.sim-controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:14px 18px;margin-top:16px;padding:16px 18px;border-radius:16px;background:#f7f2ff;border:1.5px solid #dfd0fa;align-items:end}
+.sim-field{display:grid;gap:6px}
+.sim-field label{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink)}
+.sim-field label span{font-family:"IBM Plex Mono",monospace;color:var(--purple-d)}
+.sim-field input[type="range"]{width:100%;accent-color:#7c3aed}
+.sim-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.sim-check{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:var(--ink);padding:9px 14px;border-radius:14px;background:#fff;border:1.5px solid #dfd0fa;cursor:pointer}
+
+/* Logic Code Tabs & Formula Boxes */
+.code-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.code-pane{display:none;gap:16px}
+.code-pane.is-active{display:grid}
+.formula-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.formula-box{background:#f7f2ff;border:1.5px solid #dfd0fa;border-radius:16px;padding:14px 16px;min-width:0}
+.formula-box > strong{display:block;font-size:13.5px;margin-bottom:8px;color:var(--ink)}
+.formula-eq{font-family:"IBM Plex Mono",monospace;font-size:12px;background:#fff;border:1px solid #e4d7fb;border-radius:10px;padding:9px 12px;color:#5b21b6;font-weight:600;line-height:1.45;word-break:break-word}
+.formula-box p{margin:8px 0 0;font-size:12.5px;color:#5c4a7c;line-height:1.55}
+
+.code-card{background:#181227;border:1.5px solid #352754;border-radius:18px;overflow:hidden;color:#ede9fe}
+.code-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 16px;background:#221938;border-bottom:1px solid #352754;font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:#c4b5fd;flex-wrap:wrap}
+.btn-copy{border:1px solid #5b4889;background:#2f234c;color:#f5f0ff;padding:6px 12px;border-radius:8px;font-size:11.5px;font-weight:700}
+.btn-copy:hover{background:#43326b}
+.code-card pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:"IBM Plex Mono",monospace;font-size:12.5px;line-height:1.65;color:#e9e4fa}
+.tok-kw{color:#c084fc;font-weight:600}
+.tok-fn{color:#67e8f9}
+.tok-num{color:#fde047}
+.tok-str{color:#86efac}
+.tok-cmt{color:#9483b8;font-style:italic}
+
+/* State Machine Strip */
+.fsm-strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:14px 16px;border-radius:16px;background:#f7f2ff;border:1.5px solid #dfd0fa;font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:700}
+.fsm-node{padding:7px 11px;border-radius:10px;background:#fff;border:1.5px solid #d8c5fa;color:var(--ink)}
+.fsm-node.ok{background:#d1fae5;border-color:#6ee7b7;color:#065f46}
+.fsm-node.bad{background:#ffe4e6;border-color:#fda4af;color:#9f1239}
+.fsm-arr{color:var(--purple-d);font-weight:800}
+
+/* MQTT Badges & Payload Cards */
+.badge-pub{background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd}
+.badge-sub{background:#d1fae5;color:#047857;border:1px solid #6ee7b7}
+.badge-both{background:#ede9fe;color:#6d28d9;border:1px solid #c4b5fd}
+.payload-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(285px,1fr));gap:16px;margin-top:18px}
+.payload-card{background:#f7f2ff;border:1.5px solid #dfd0fa;border-radius:18px;padding:15px 16px;display:grid;gap:9px;align-content:start;min-width:0}
+.payload-card pre{margin:0;padding:12px 14px;border-radius:12px;background:#181227;color:#e9e4fa;font-family:"IBM Plex Mono",monospace;font-size:11.5px;line-height:1.58;overflow-x:auto}
+.svc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:18px}
+.svc-box{background:#fff;border:1.5px solid #dfd0fa;border-radius:16px;padding:14px}
+.svc-box strong{display:block;font-size:13.5px;margin-top:8px}
+.svc-box small{display:block;color:var(--muted);font-size:12px;margin-top:4px;line-height:1.45}
+
+@media (max-width:1380px){
+  .plotter-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .pin-kv{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:1080px){
+  .uart-bridge{grid-template-columns:1fr}
+  .uart-wires{justify-items:center}
+}
+@media (max-width:700px){
+  .pin-kv{grid-template-columns:1fr}
+  .plotter-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
