@@ -3,8 +3,6 @@ package ringkasan
 import (
 	"math"
 	"testing"
-
-	"silo-web-go/core/risk"
 )
 
 func near(a, b, tol float64) bool { return math.Abs(a-b) <= tol }
@@ -15,13 +13,13 @@ func TestComputeBasics(t *testing.T) {
 	for i := 0; i <= 120; i++ {
 		ts := int64(1_000_000 + i*60)
 		temp := 30 + 2*float64(i)/60.0
-		lvl := risk.Normal
+		lvl := RiskNormal
 		if i >= 100 {
-			lvl = risk.Warning
+			lvl = RiskWarning
 		}
 		pts = append(pts, Point{TS: ts, Temp: temp, Hum: 60, Gas: 1000, Risk: lvl, Fan: i%2 == 0, Conveyor: "running"})
 	}
-	s := Compute(pts, risk.Default())
+	s := Compute(pts, Thresholds{WarnTemp: 35, WarnHum: 65, WarnGas: 2200, CritTemp: 40, CritHum: 75, CritGas: 3000})
 
 	if s.JumlahSampel != 121 {
 		t.Fatalf("jumlah sampel = %d", s.JumlahSampel)
@@ -57,7 +55,7 @@ func TestComputeBasics(t *testing.T) {
 }
 
 func TestComputeEmpty(t *testing.T) {
-	s := Compute(nil, risk.Default())
+	s := Compute(nil, Thresholds{WarnTemp: 35, WarnHum: 65, WarnGas: 2200, CritTemp: 40, CritHum: 75, CritGas: 3000})
 	if s.JumlahSampel != 0 {
 		t.Fatal("harus kosong")
 	}
@@ -65,19 +63,19 @@ func TestComputeEmpty(t *testing.T) {
 
 func TestBucketize(t *testing.T) {
 	pts := []Point{
-		{TS: 0, Temp: 30, Risk: risk.Normal},
-		{TS: 30, Temp: 32, Risk: risk.Warning},
-		{TS: 60, Temp: 40, Risk: risk.Normal},
-		{TS: 90, Temp: 42, Risk: risk.Critical},
+		{TS: 0, Temp: 30, Risk: RiskNormal},
+		{TS: 30, Temp: 32, Risk: RiskWarning},
+		{TS: 60, Temp: 40, Risk: RiskNormal},
+		{TS: 90, Temp: 42, Risk: RiskCritical},
 	}
 	b := Bucketize(pts, 60)
 	if len(b) != 2 {
 		t.Fatalf("len = %d", len(b))
 	}
-	if b[0].Suhu != 31 || b[0].Risiko != risk.Warning || b[0].N != 2 {
+	if b[0].Suhu != 31 || b[0].Risiko != RiskWarning || b[0].N != 2 {
 		t.Errorf("bucket 0 = %+v", b[0])
 	}
-	if b[1].Suhu != 41 || b[1].Risiko != risk.Critical {
+	if b[1].Suhu != 41 || b[1].Risiko != RiskCritical {
 		t.Errorf("bucket 1 = %+v", b[1])
 	}
 }

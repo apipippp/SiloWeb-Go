@@ -1,6 +1,5 @@
-// Package sim membangkitkan data palsu yang realistis (suhu, kelembaban, gas,
-// konveyor, barang masuk) supaya dashboard bisa diuji TANPA perangkat keras
-// dan TANPA broker MQTT. Simulator juga menerima perintah kontrol dari dashboard.
+// Package sim 100% mandiri (tanpa import internal core/*):
+// membangkitkan data simulasi realistis dan mengirimkannya melalui callback JSON.
 package sim
 
 import (
@@ -13,14 +12,18 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"silo-web-go/core/ingest"
-	"silo-web-go/core/risk"
 )
 
+type Deps struct {
+	HasReadings   func() (bool, error)
+	SendTelemetry func(rawJSON []byte, at time.Time) error
+	SendScan      func(rawJSON []byte, at time.Time) (bool, error)
+	EvalRisk      func(prev string, temp, hum, gas float64) string
+	EvalVent      func(prevOpen bool, temp, hum, gas float64) bool
+}
+
 type Sim struct {
-	svc *ingest.Service
-	ventCfg risk.VentThresholds
+	deps Deps
 
 	mu         sync.Mutex
 	rng        *rand.Rand
@@ -31,66 +34,73 @@ type Sim struct {
 	mode       string
 	conveyorOn bool
 	phase      int
-	lvl        risk.Level
+	lvl        string
 }
 
-func New(svc *ingest.Service, ventCfg risk.VentThresholds) *Sim {
+func New(deps Deps) *Sim {
 	return &Sim{
-		svc: svc, ventCfg: ventCfg, rng: rand.New(rand.NewSource(time.Now().UnixNano())),
-		temp: 30, hum: 58, gas: 1200, mode: "AUTO", conveyorOn: true, lvl: risk.Normal,
+		deps: deps,
+		rng:  rand.New(rand.NewSource(time.Now().UnixNano())),
+		temp: 30, hum: 58, gas: 1200,
+		mode: "AUTO", conveyorOn: true, lvl: "NORMAL",
 	}
 }
 
-func ptr(v float64) *float64 { return &v }
-
-// profile adalah "kondisi lingkungan" tanpa pengaruh kipas, berupa gabungan gelombang sinus
-// sehingga suhu/kelembaban/gas naik-turun dan sesekali melewati batas WARNING/CRITICAL.
 func profile(t time.Time) (temp, hum, gas float64) {
-	s := float64(t.Unix())
-	temp = 32 + 6*math.Sin(2*math.Pi*s/900) + 3*math.Sin(2*math.Pi*s/5400+1)
-	hum = 62 + 10*math.Sin(2*math.Pi*s/1100+2) + 4*math.Sin(2*math.Pi*s/3600)
-	gas = 1500 + 700*math.Sin(2*math.Pi*s/1300+1)
-	if math.Sin(2*math.Pi*s/2700) > 0.9 {
-		gas += 500 // lonjakan gas sesekali
-	}
+	sec := float64(t.Unix())
+	w1 := math.Sin(2 * math.Pi * sec / (4 * 3600))
+	w2 := math.Sin(2*math.Pi*sec/(45*60) + 1.1)
+	temp = 31.5 + 3.5*w1 + 1.2*w2
+	hum = 58.0 + 7.0*w1 - 2.0*w2
+	gas = 1400 + 600*w1 + 350*w2
 	return
 }
 
 func fanEffect(on bool) (dt, dh, dg float64) {
 	if on {
-		return -3, -6, -250
+		return -2.5, -5.0, -450
 	}
 	return 0, 0, 0
 }
 
-// ventEffect: flap terbuka mengalirkan udara luar, lebih lemah dari kipas.
 func ventEffect(open bool) (dt, dh, dg float64) {
 	if open {
-		return -1.5, -3, -120
+		return -1.2, -3.5, -250
 	}
 	return 0, 0, 0
 }
 
-func batchID(t time.Time) string { return "BATCH-" + t.Format("060102-150405") }
-
-func material(n int64) string {
-	list := []string{"Biji Kopi Arabika", "Biji Kopi Robusta", "Gandum"}
-	return list[int(n)%len(list)]
+func (s *Sim) emitTelemetry(at time.Time, temp, hum, gas float64, lvl string, fan, vent bool, mode, conv string, dist float64) error {
+	raw, err := json.Marshal(map[string]any{
+		"device_id":       "silo-01",
+		"temperature":     temp,
+		"humidity":        hum,
+		"gas_level":       gas,
+		"scm_risk_level":  lvl,
+		"exhaust_fan":     fan,
+		"buzzer_alarm":    lvl == "CRITICAL",
+		"control_mode":    mode,
+		"conveyor_status": conv,
+		"distance_cm":     dist,
+		"vent_open":       vent,
+	})
+	if err != nil {
+		return err
+	}
+	return s.deps.SendTelemetry(raw, at)
 }
 
-// Backfill mengisi riwayat `hours` jam ke belakang (hanya jika database masih kosong).
 func (s *Sim) Backfill(hours int) error {
 	if hours <= 0 {
 		return nil
 	}
-	if has, err := s.svc.Repo.HasReadings(); err != nil || has {
+	if has, err := s.deps.HasReadings(); err != nil || has {
 		return err
 	}
-	th := s.svc.Thresholds
 	now := time.Now()
 	step := 30 * time.Second
 	n := int(time.Duration(hours) * time.Hour / step)
-	lvl, fan, vent := risk.Normal, false, false
+	lvl, fan, vent := "NORMAL", false, false
 
 	for i := n; i >= 1; i-- {
 		at := now.Add(-time.Duration(i) * step)
@@ -103,20 +113,15 @@ func (s *Sim) Backfill(hours int) error {
 		h = math.Max(20, math.Min(99, h))
 		g = math.Max(0, g)
 
-		lvl = th.Evaluate(lvl, t, h, g)
-		fan = lvl != risk.Normal
-		vent = s.ventCfg.Evaluate(vent, t, h, g)
+		lvl = s.deps.EvalRisk(lvl, t, h, g)
+		fan = lvl != "NORMAL"
+		vent = s.deps.EvalVent(vent, t, h, g)
 
 		conv := "RUNNING"
 		if i%10 == 0 {
 			conv = "SCANNING"
 		}
-		err := s.svc.IngestTelemetry(ingest.Telemetry{
-			DeviceID: "silo-01", Temperature: ptr(t), Humidity: ptr(h), GasLevel: ptr(g),
-			RiskLevel: string(lvl), ExhaustFan: ingest.OnOff(fan), BuzzerAlarm: ingest.OnOff(lvl == risk.Critical),
-			ControlMode: "AUTO", ConveyorStatus: conv, DistanceCM: 20, VentOpen: ingest.OnOff(vent),
-		}, at)
-		if err != nil {
+		if err := s.emitTelemetry(at, t, h, g, lvl, fan, vent, "AUTO", conv, 20); err != nil {
 			return err
 		}
 		if i%10 == 0 {
@@ -128,7 +133,6 @@ func (s *Sim) Backfill(hours int) error {
 	return nil
 }
 
-// Run menghasilkan satu pembacaan setiap 2 detik sampai ctx dibatalkan.
 func (s *Sim) Run(ctx context.Context) {
 	tk := time.NewTicker(2 * time.Second)
 	defer tk.Stop()
@@ -144,25 +148,21 @@ func (s *Sim) Run(ctx context.Context) {
 
 func (s *Sim) tick(now time.Time) {
 	s.mu.Lock()
-	th := s.svc.Thresholds
-
 	t, h, g := profile(now)
 	dt, dh, dg := fanEffect(s.fan)
 	vt, vh, vg := ventEffect(s.vent)
-	// bergerak perlahan menuju target (seperti sensor sungguhan) + sedikit derau
 	s.temp += 0.3*((t+dt+vt)-s.temp) + s.rng.NormFloat64()*0.08
 	s.hum += 0.3*((h+dh+vh)-s.hum) + s.rng.NormFloat64()*0.2
 	s.gas += 0.3*((g+dg+vg)-s.gas) + s.rng.NormFloat64()*10
 	s.hum = math.Max(20, math.Min(99, s.hum))
 	s.gas = math.Max(0, s.gas)
 
-	s.lvl = th.Evaluate(s.lvl, s.temp, s.hum, s.gas)
+	s.lvl = s.deps.EvalRisk(s.lvl, s.temp, s.hum, s.gas)
 	if s.mode == "AUTO" {
-		s.fan = s.lvl != risk.Normal
-		s.vent = s.ventCfg.Evaluate(s.vent, s.temp, s.hum, s.gas)
+		s.fan = s.lvl != "NORMAL"
+		s.vent = s.deps.EvalVent(s.vent, s.temp, s.hum, s.gas)
 	}
 
-	// siklus konveyor: 8 tick bergerak, 2 tick scanning, lalu barang masuk
 	conv, dist, scan := "STOPPED", 40.0, false
 	if s.conveyorOn {
 		s.phase = (s.phase + 1) % 10
@@ -173,27 +173,19 @@ func (s *Sim) tick(now time.Time) {
 			scan = s.phase == 9
 		}
 	}
-
-	tel := ingest.Telemetry{
-		DeviceID: "silo-01", Temperature: ptr(s.temp), Humidity: ptr(s.hum), GasLevel: ptr(s.gas),
-		RiskLevel: string(s.lvl), ExhaustFan: ingest.OnOff(s.fan), BuzzerAlarm: ingest.OnOff(s.lvl == risk.Critical),
-		ControlMode: s.mode, ConveyorStatus: conv, DistanceCM: dist, VentOpen: ingest.OnOff(s.vent),
-	}
+	curT, curH, curG, curLvl, curFan, curVent, curMode := s.temp, s.hum, s.gas, s.lvl, s.fan, s.vent, s.mode
 	s.mu.Unlock()
 
-	if err := s.svc.IngestTelemetry(tel, now); err != nil {
+	if err := s.emitTelemetry(now, curT, curH, curG, curLvl, curFan, curVent, curMode, conv, dist); err != nil {
 		fmt.Println("simulator: gagal simpan telemetri:", err)
 	}
 	if scan {
-		_, err := s.ingestBarcode(now)
-		if err != nil {
+		if _, err := s.ingestBarcode(now); err != nil {
 			fmt.Println("simulator: gagal simpan scan:", err)
 		}
 	}
 }
 
-// Publish dipanggil handler saat dashboard mengirim perintah; di mode simulator
-// perintah langsung diterapkan ke keadaan simulasi.
 func (s *Sim) Publish(payload []byte) error {
 	var cmd map[string]string
 	if err := json.Unmarshal(payload, &cmd); err != nil {
@@ -228,7 +220,6 @@ var (
 	simPrc = []string{"RedHoney", "Washed", "NaturalSun"}
 )
 
-// ingestBarcode meniru barcode batch dari perangkat (format JSON lengkap) untuk simulator.
 func (s *Sim) ingestBarcode(at time.Time) (bool, error) {
 	k := at.Unix()
 	raw, err := json.Marshal(map[string]any{
@@ -247,10 +238,5 @@ func (s *Sim) ingestBarcode(at time.Time) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	var p ingest.ScanPayload
-	if err := json.Unmarshal(raw, &p); err != nil {
-		return false, err
-	}
-	p.Raw = string(raw)
-	return s.svc.IngestScan(p, at)
+	return s.deps.SendScan(raw, at)
 }

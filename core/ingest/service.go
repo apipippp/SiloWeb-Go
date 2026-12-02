@@ -1,3 +1,5 @@
+// Package ingest 100% mandiri (tanpa import internal core/*):
+// memvalidasi, mengevaluasi risiko via callback, lalu menyimpan telemetri, scan QR, dan snapshot.
 package ingest
 
 import (
@@ -12,12 +14,10 @@ import (
 	"sync"
 	"time"
 	"unicode"
-
-	"silo-web-go/core/risk"
 )
 
 type deviceState struct {
-	risk     risk.Level
+	risk     string
 	fan      bool
 	vent     bool
 	conveyor string
@@ -25,18 +25,18 @@ type deviceState struct {
 
 type Service struct {
 	Repo        *Repository
-	Thresholds  risk.Thresholds
 	SnapshotDir string
+	EvalRisk    func(prev string, temp, hum, gas float64) string
 
 	mu    sync.Mutex
 	state map[string]*deviceState
 }
 
-func New(repo *Repository, th risk.Thresholds, snapshotDir string) *Service {
+func New(repo *Repository, snapshotDir string, evalRisk func(prev string, temp, hum, gas float64) string) *Service {
 	return &Service{
 		Repo:        repo,
-		Thresholds:  th,
 		SnapshotDir: snapshotDir,
+		EvalRisk:    evalRisk,
 		state:       map[string]*deviceState{},
 	}
 }
@@ -61,6 +61,36 @@ func validNumber(v, lo, hi float64) bool {
 	return !math.IsNaN(v) && !math.IsInf(v, 0) && v >= lo && v <= hi
 }
 
+func parseRisk(s string) (string, bool) {
+	switch strings.ToUpper(strings.TrimSpace(s)) {
+	case "NORMAL":
+		return "NORMAL", true
+	case "WARNING":
+		return "WARNING", true
+	case "CRITICAL":
+		return "CRITICAL", true
+	default:
+		return "NORMAL", false
+	}
+}
+
+func (s *Service) IngestTelemetryJSON(raw []byte, at time.Time) error {
+	var t Telemetry
+	if err := json.Unmarshal(raw, &t); err != nil {
+		return err
+	}
+	return s.IngestTelemetry(t, at)
+}
+
+func (s *Service) IngestScanJSON(raw []byte, at time.Time) (bool, error) {
+	var p ScanPayload
+	if err := json.Unmarshal(raw, &p); err != nil {
+		return false, err
+	}
+	p.Raw = string(raw)
+	return s.IngestScan(p, at)
+}
+
 func (s *Service) IngestTelemetry(t Telemetry, at time.Time) error {
 	if t.Temperature == nil || t.Humidity == nil || t.GasLevel == nil {
 		return errors.New("temperature, humidity, dan gas_level wajib ada")
@@ -83,18 +113,22 @@ func (s *Service) IngestTelemetry(t Telemetry, at time.Time) error {
 
 	st, known := s.state[dev]
 	if !known {
-		st = &deviceState{risk: risk.Normal, conveyor: conv, fan: bool(t.ExhaustFan), vent: bool(t.VentOpen)}
+		st = &deviceState{risk: "NORMAL", conveyor: conv, fan: bool(t.ExhaustFan), vent: bool(t.VentOpen)}
 		s.state[dev] = st
 	}
 
-	level, ok := risk.Parse(t.RiskLevel)
+	level, ok := parseRisk(t.RiskLevel)
 	if !ok {
-		level = s.Thresholds.Evaluate(st.risk, temp, hum, gas)
+		if s.EvalRisk != nil {
+			level = s.EvalRisk(st.risk, temp, hum, gas)
+		} else {
+			level = "NORMAL"
+		}
 	}
 
 	rd := ReadingRow{
 		TS: at.Unix(), DeviceID: dev, Suhu: temp, Kelembaban: hum, Gas: gas,
-		Risiko: string(level), Kipas: bool(t.ExhaustFan), Buzzer: bool(t.BuzzerAlarm),
+		Risiko: level, Kipas: bool(t.ExhaustFan), Buzzer: bool(t.BuzzerAlarm),
 		Mode: mode, Konveyor: conv, JarakCM: dist, Ventilasi: bool(t.VentOpen),
 	}
 	if err := s.Repo.InsertReading(rd); err != nil {
@@ -104,7 +138,7 @@ func (s *Service) IngestTelemetry(t Telemetry, at time.Time) error {
 	if known {
 		if level != st.risk {
 			msg := fmt.Sprintf("Kondisi berubah %s → %s (suhu %.1f°C, kelembaban %.0f%%, gas %.0f)", st.risk, level, temp, hum, gas)
-			_ = s.Repo.InsertEvent(EventRow{TS: rd.TS, DeviceID: dev, Jenis: "risiko", Level: string(level), Pesan: msg})
+			_ = s.Repo.InsertEvent(EventRow{TS: rd.TS, DeviceID: dev, Jenis: "risiko", Level: level, Pesan: msg})
 		}
 		if rd.Kipas != st.fan {
 			state := "OFF"

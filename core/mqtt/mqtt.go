@@ -1,54 +1,65 @@
-// Package mqttclient menghubungkan backend ke broker MQTT (mis. HiveMQ):
-// subscribe telemetri & scan dari perangkat, publish perintah kontrol dari dashboard.
+// Package mqttclient 100% mandiri (tanpa import internal core/*):
+// menghubungkan backend ke broker MQTT untuk subscribe telemetri/scan dan publish kontrol.
 package mqttclient
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log"
 	"time"
 
 	mqtt "github.com/eclipse/paho.mqtt.golang"
-
-	"silo-web-go/core/config"
-	"silo-web-go/core/ingest"
 )
 
+type Options struct {
+	Broker         string
+	Username       string
+	Password       string
+	TopicTelemetry string
+	TopicScan      string
+	TopicControl   string
+	OnTelemetry    func(payload []byte)
+	OnScan         func(payload []byte)
+}
+
 type Client struct {
-	cfg config.Config
-	svc *ingest.Service
-	c   mqtt.Client
+	opts Options
+	c    mqtt.Client
 }
 
-func New(cfg config.Config, svc *ingest.Service) *Client {
-	return &Client{cfg: cfg, svc: svc}
+func New(opts Options) *Client {
+	return &Client{opts: opts}
 }
 
-// Connect memulai koneksi. Koneksi dicoba ulang otomatis di latar belakang,
-// jadi backend tetap jalan walau internet/broker sedang bermasalah.
 func (m *Client) Connect() {
 	clientID := fmt.Sprintf("silo-backend-%d", time.Now().UnixNano()%1_000_000)
 	opts := mqtt.NewClientOptions().
-		AddBroker(m.cfg.MQTTBroker).
+		AddBroker(m.opts.Broker).
 		SetClientID(clientID).
 		SetCleanSession(true).
 		SetAutoReconnect(true).
 		SetConnectRetry(true).
 		SetConnectRetryInterval(5 * time.Second).
 		SetKeepAlive(30 * time.Second)
-	if m.cfg.MQTTUsername != "" {
-		opts.SetUsername(m.cfg.MQTTUsername).SetPassword(m.cfg.MQTTPassword)
+	if m.opts.Username != "" {
+		opts.SetUsername(m.opts.Username).SetPassword(m.opts.Password)
 	}
 
 	opts.SetOnConnectHandler(func(cl mqtt.Client) {
-		log.Printf("MQTT terhubung ke %s", m.cfg.MQTTBroker)
-		// Subscribe dilakukan di sini agar otomatis diulang setiap reconnect.
-		if t := cl.Subscribe(m.cfg.TopicTelemetry, 1, m.onTelemetry); t.Wait() && t.Error() != nil {
-			log.Printf("MQTT gagal subscribe %s: %v", m.cfg.TopicTelemetry, t.Error())
+		log.Printf("MQTT terhubung ke %s", m.opts.Broker)
+		if t := cl.Subscribe(m.opts.TopicTelemetry, 1, func(_ mqtt.Client, msg mqtt.Message) {
+			if m.opts.OnTelemetry != nil {
+				m.opts.OnTelemetry(msg.Payload())
+			}
+		}); t.Wait() && t.Error() != nil {
+			log.Printf("MQTT gagal subscribe %s: %v", m.opts.TopicTelemetry, t.Error())
 		}
-		if t := cl.Subscribe(m.cfg.TopicScan, 1, m.onScan); t.Wait() && t.Error() != nil {
-			log.Printf("MQTT gagal subscribe %s: %v", m.cfg.TopicScan, t.Error())
+		if t := cl.Subscribe(m.opts.TopicScan, 1, func(_ mqtt.Client, msg mqtt.Message) {
+			if m.opts.OnScan != nil {
+				m.opts.OnScan(msg.Payload())
+			}
+		}); t.Wait() && t.Error() != nil {
+			log.Printf("MQTT gagal subscribe %s: %v", m.opts.TopicScan, t.Error())
 		}
 	})
 	opts.SetConnectionLostHandler(func(_ mqtt.Client, err error) {
@@ -56,43 +67,14 @@ func (m *Client) Connect() {
 	})
 
 	m.c = mqtt.NewClient(opts)
-	m.c.Connect() // tidak ditunggu: retry berjalan di latar belakang
+	m.c.Connect()
 }
 
-func (m *Client) onTelemetry(_ mqtt.Client, msg mqtt.Message) {
-	var t ingest.Telemetry
-	if err := json.Unmarshal(msg.Payload(), &t); err != nil {
-		log.Printf("telemetri ditolak (JSON tidak valid): %v", err)
-		return
-	}
-	if err := m.svc.IngestTelemetry(t, time.Now()); err != nil {
-		log.Printf("telemetri ditolak: %v", err)
-	}
-}
-
-func (m *Client) onScan(_ mqtt.Client, msg mqtt.Message) {
-	var p ingest.ScanPayload
-	if err := json.Unmarshal(msg.Payload(), &p); err != nil {
-		log.Printf("scan ditolak (JSON tidak valid): %v", err)
-		return
-	}
-	p.Raw = string(msg.Payload())
-	inserted, err := m.svc.IngestScan(p, time.Now())
-	if err != nil {
-		log.Printf("scan ditolak: %v", err)
-		return
-	}
-	if !inserted {
-		log.Printf("scan diabaikan (gagal atau batch %q sudah tercatat)", p.BatchID)
-	}
-}
-
-// Publish mengirim perintah kontrol (JSON) ke topik kontrol.
 func (m *Client) Publish(payload []byte) error {
 	if m.c == nil || !m.c.IsConnectionOpen() {
 		return errors.New("broker MQTT belum terhubung")
 	}
-	t := m.c.Publish(m.cfg.TopicControl, 1, false, payload)
+	t := m.c.Publish(m.opts.TopicControl, 1, false, payload)
 	if !t.WaitTimeout(5 * time.Second) {
 		return errors.New("waktu habis saat mengirim ke broker")
 	}

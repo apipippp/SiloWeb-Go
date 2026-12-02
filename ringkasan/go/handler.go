@@ -1,4 +1,5 @@
-// Package ringkasan mandiri: endpoint telemetri terbaru, grafik riwayat, statistik, dan log kejadian.
+// Package ringkasan 100% mandiri (tanpa import internal core/*):
+// endpoint telemetri terbaru, grafik riwayat, statistik, dan log kejadian.
 package ringkasan
 
 import (
@@ -6,14 +7,12 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
-
-	"silo-web-go/core/risk"
 )
 
 type Handler struct {
 	Repo             *Repository
-	Thresholds       risk.Thresholds
-	Vent             risk.VentThresholds
+	Thresholds       Thresholds
+	Vent             VentThresholds
 	DeviceTimeoutSec int
 	Loc              *time.Location
 }
@@ -35,10 +34,9 @@ func intQuery(c fiber.Ctx, key string, def, lo, hi int) int {
 func toPoints(rs []Reading) []Point {
 	pts := make([]Point, len(rs))
 	for i, r := range rs {
-		l, _ := risk.Parse(r.Risiko)
 		pts[i] = Point{
 			TS: r.TS, Temp: r.Suhu, Hum: r.Kelembaban, Gas: r.Gas,
-			Risk: l, Fan: r.Kipas, Buzzer: r.Buzzer, Conveyor: r.Konveyor,
+			Risk: ParseRisk(r.Risiko), Fan: r.Kipas, Buzzer: r.Buzzer, Conveyor: r.Konveyor,
 		}
 	}
 	return pts
