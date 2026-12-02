@@ -45,6 +45,6 @@ silo_render_layout([
     'title'   => 'Riwayat tracking · Silo SCM',
     'active'  => 'riwayat',
     'content' => $content,
-    'styles'  => ['/assets/riwayat/riwayat.css?v=1'],
-    'scripts' => ['/assets/riwayat/riwayat.js?v=1'],
+    'styles'  => [silo_asset('riwayat', 'riwayat.css')],
+    'scripts' => [silo_asset('riwayat', 'riwayat.js')],
 ]);

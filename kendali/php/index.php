@@ -67,6 +67,6 @@ silo_render_layout([
     'title'   => 'Kendali Perangkat · Silo SCM',
     'active'  => 'kendali',
     'content' => $content,
-    'styles'  => ['/assets/kendali/kendali.css?v=1'],
-    'scripts' => ['/assets/kendali/kendali.js?v=2'],
+    'styles'  => [silo_asset('kendali', 'kendali.css')],
+    'scripts' => [silo_asset('kendali', 'kendali.js')],
 ]);

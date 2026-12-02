@@ -63,6 +63,6 @@ silo_render_layout([
     'title'   => 'Lihat Kamera · Silo SCM',
     'active'  => 'kamera',
     'content' => $content,
-    'styles'  => ['/assets/kamera/kamera.css?v=1'],
-    'scripts' => ['/assets/kamera/kamera.js?v=1'],
+    'styles'  => [silo_asset('kamera', 'kamera.css')],
+    'scripts' => [silo_asset('kamera', 'kamera.js')],
 ]);

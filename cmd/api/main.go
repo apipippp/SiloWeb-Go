@@ -59,20 +59,10 @@ func main() {
 		loc = time.FixedZone("WIB", 7*3600)
 	}
 
-	// 2) Threshold risiko & ventilasi (dikonversi dari config -> risk & ringkasan)
-	riskTh := risk.Thresholds{
-		WarnTemp: cfg.Thresholds.WarnTemp, WarnHum: cfg.Thresholds.WarnHum, WarnGas: cfg.Thresholds.WarnGas,
-		CritTemp: cfg.Thresholds.CritTemp, CritHum: cfg.Thresholds.CritHum, CritGas: cfg.Thresholds.CritGas,
-		WarnTempOff: cfg.Thresholds.WarnTempOff, WarnHumOff: cfg.Thresholds.WarnHumOff, WarnGasOff: cfg.Thresholds.WarnGasOff,
-		CritTempOff: cfg.Thresholds.CritTempOff, CritHumOff: cfg.Thresholds.CritHumOff, CritGasOff: cfg.Thresholds.CritGasOff,
-	}
-	ventTh := risk.VentThresholds{
-		Temp: cfg.Vent.Temp, Hum: cfg.Vent.Hum, Gas: cfg.Vent.Gas,
-		TempHyst: cfg.Vent.TempHyst, HumHyst: cfg.Vent.HumHyst, GasHyst: cfg.Vent.GasHyst,
-	}
+	// 2) Evaluator risiko & ventilasi (1 sumber kontrak di core/risk)
 	evalRisk := func(prev string, temp, hum, gas float64) string {
 		lv, _ := risk.Parse(prev)
-		return string(riskTh.Evaluate(lv, temp, hum, gas))
+		return string(cfg.Thresholds.Evaluate(lv, temp, hum, gas))
 	}
 
 	// 3) Ingest (tulis telemetri, scan QR, snapshot)
@@ -91,7 +81,7 @@ func main() {
 			SendTelemetry: ingestSvc.IngestTelemetryJSON,
 			SendScan:      ingestSvc.IngestScanJSON,
 			EvalRisk:      evalRisk,
-			EvalVent:      ventTh.Evaluate,
+			EvalVent:      cfg.Vent.Evaluate,
 		})
 		if err := sm.Backfill(cfg.SimBackfillHours); err != nil {
 			log.Fatalf("gagal mengisi data awal simulator: %v", err)
@@ -166,17 +156,9 @@ func main() {
 	authH.Register(api)
 
 	(&ringkasan.Handler{
-		Repo: &ringkasan.Repository{DB: conn},
-		Thresholds: ringkasan.Thresholds{
-			WarnTemp: cfg.Thresholds.WarnTemp, WarnHum: cfg.Thresholds.WarnHum, WarnGas: cfg.Thresholds.WarnGas,
-			CritTemp: cfg.Thresholds.CritTemp, CritHum: cfg.Thresholds.CritHum, CritGas: cfg.Thresholds.CritGas,
-			WarnTempOff: cfg.Thresholds.WarnTempOff, WarnHumOff: cfg.Thresholds.WarnHumOff, WarnGasOff: cfg.Thresholds.WarnGasOff,
-			CritTempOff: cfg.Thresholds.CritTempOff, CritHumOff: cfg.Thresholds.CritHumOff, CritGasOff: cfg.Thresholds.CritGasOff,
-		},
-		Vent: ringkasan.VentThresholds{
-			Temp: cfg.Vent.Temp, Hum: cfg.Vent.Hum, Gas: cfg.Vent.Gas,
-			TempHyst: cfg.Vent.TempHyst, HumHyst: cfg.Vent.HumHyst, GasHyst: cfg.Vent.GasHyst,
-		},
+		Repo:             &ringkasan.Repository{DB: conn},
+		Thresholds:       cfg.Thresholds,
+		Vent:             cfg.Vent,
 		DeviceTimeoutSec: cfg.DeviceTimeoutSec,
 		Loc:              loc,
 	}).Register(api, authH.Middleware)

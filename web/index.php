@@ -12,7 +12,8 @@ $path = '/' . trim($uri, '/');
 $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 // 1) Layani aset statis per modul job: /assets/{modul}/{file}
-if (preg_match('#^/assets/(shared|ringkasan|riwayat|kendali|kamera)/([a-zA-Z0-9._-]+)$#', $path, $m)) {
+$assetModules = ['shared', 'ringkasan', 'riwayat', 'kendali', 'kamera'];
+if (preg_match('#^/assets/([a-z]+)/([a-zA-Z0-9._-]+)$#', $path, $m) && in_array($m[1], $assetModules, true)) {
     $file = $root . DIRECTORY_SEPARATOR . $m[1] . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . $m[2];
     if (is_file($file)) {
         $ext = strtolower(pathinfo($file, PATHINFO_EXTENSION));

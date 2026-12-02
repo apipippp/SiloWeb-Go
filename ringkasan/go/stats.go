@@ -6,6 +6,8 @@ package ringkasan
 import (
 	"math"
 	"strings"
+
+	"silo-web-go/core/risk"
 )
 
 // Point adalah satu pembacaan sensor yang sudah disederhanakan untuk dihitung.
@@ -14,7 +16,7 @@ type Point struct {
 	Temp     float64
 	Hum      float64
 	Gas      float64
-	Risk     RiskLevel
+	Risk     risk.Level
 	Fan      bool
 	Buzzer   bool
 	Conveyor string
@@ -143,7 +145,7 @@ func metric(vals []float64, ts []int64, eps, warn float64, recentFrom int) Metri
 }
 
 // Compute menghitung semua ringkasan dari data yang SUDAH terurut naik menurut waktu.
-func Compute(points []Point, th Thresholds) Summary {
+func Compute(points []Point, th risk.Thresholds) Summary {
 	s := Summary{JumlahSampel: len(points), Konveyor: map[string]float64{}}
 	n := len(points)
 	if n == 0 {
@@ -177,13 +179,13 @@ func Compute(points []Point, th Thresholds) Summary {
 
 	var nN, nW, nC, fanOn, buzOn, alarmEvents, transitions int
 	conv := map[string]int{}
-	var prevRisk RiskLevel
+	var prevRisk risk.Level
 	var prevBuz bool
 	for i, p := range points {
 		switch p.Risk {
-		case RiskCritical:
+		case risk.Critical:
 			nC++
-		case RiskWarning:
+		case risk.Warning:
 			nW++
 		default:
 			nN++
@@ -221,7 +223,7 @@ type Bucket struct {
 	Suhu       float64    `json:"suhu"`
 	Kelembaban float64    `json:"kelembaban"`
 	Gas        float64    `json:"gas"`
-	Risiko     RiskLevel `json:"risiko"` // level TERTINGGI dalam interval
+	Risiko     risk.Level `json:"risiko"` // level TERTINGGI dalam interval
 	N          int        `json:"n"`
 }
 
@@ -234,7 +236,7 @@ func Bucketize(points []Point, bucketSec int64) []Bucket {
 	var out []Bucket
 	var sumT, sumH, sumG float64
 	var n int
-	var worst RiskLevel
+	var worst risk.Level
 	var key int64 = -1
 
 	flush := func() {
@@ -248,7 +250,7 @@ func Bucketize(points []Point, bucketSec int64) []Bucket {
 		k := p.TS / bucketSec * bucketSec
 		if k != key {
 			flush()
-			key, sumT, sumH, sumG, n, worst = k, 0, 0, 0, 0, RiskNormal
+			key, sumT, sumH, sumG, n, worst = k, 0, 0, 0, 0, risk.Normal
 		}
 		sumT += p.Temp
 		sumH += p.Hum

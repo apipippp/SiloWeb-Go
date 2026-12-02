@@ -1,5 +1,5 @@
-// Package ringkasan 100% mandiri (tanpa import internal core/*):
-// endpoint telemetri terbaru, grafik riwayat, statistik, dan log kejadian.
+// Package ringkasan menangani endpoint telemetri terbaru, grafik riwayat, statistik, dan log kejadian.
+// Menggunakan kontrak Thresholds & Level tunggal dari core/risk agar bebas duplikasi field.
 package ringkasan
 
 import (
@@ -7,12 +7,14 @@ import (
 	"time"
 
 	"github.com/gofiber/fiber/v3"
+
+	"silo-web-go/core/risk"
 )
 
 type Handler struct {
 	Repo             *Repository
-	Thresholds       Thresholds
-	Vent             VentThresholds
+	Thresholds       risk.Thresholds
+	Vent             risk.VentThresholds
 	DeviceTimeoutSec int
 	Loc              *time.Location
 }
@@ -34,9 +36,10 @@ func intQuery(c fiber.Ctx, key string, def, lo, hi int) int {
 func toPoints(rs []Reading) []Point {
 	pts := make([]Point, len(rs))
 	for i, r := range rs {
+		lv, _ := risk.Parse(r.Risiko)
 		pts[i] = Point{
 			TS: r.TS, Temp: r.Suhu, Hum: r.Kelembaban, Gas: r.Gas,
-			Risk: ParseRisk(r.Risiko), Fan: r.Kipas, Buzzer: r.Buzzer, Conveyor: r.Konveyor,
+			Risk: lv, Fan: r.Kipas, Buzzer: r.Buzzer, Conveyor: r.Konveyor,
 		}
 	}
 	return pts

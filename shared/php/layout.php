@@ -10,6 +10,16 @@ function h(string $value): string
 }
 
 /**
+ * Membangun URL aset per modul dengan auto cache-busting berdasarkan filemtime().
+ */
+function silo_asset(string $modul, string $file): string
+{
+    $full = dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . $modul . DIRECTORY_SEPARATOR . 'assets' . DIRECTORY_SEPARATOR . $file;
+    $ver = is_file($full) ? (string)filemtime($full) : '1';
+    return "/assets/{$modul}/{$file}?v={$ver}";
+}
+
+/**
  * Merender kerangka utama aplikasi (sidebar, SVG sprite, bottom-nav, dan script klien API).
  *
  * @param array{
@@ -49,7 +59,7 @@ function silo_render_layout(array $page): void
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/shared/base.css?v=1">
+    <link rel="stylesheet" href="<?= h(silo_asset('shared', 'base.css')) ?>">
     <?php foreach ($styles as $href): ?>
     <link rel="stylesheet" href="<?= h($href) ?>">
     <?php endforeach; ?>
@@ -115,7 +125,7 @@ window.SILO_CONFIG = <?= json_encode([
     'segarkanUrl' => '/silo/token',
 ], JSON_UNESCAPED_SLASHES) ?>;
 </script>
-<script src="/assets/shared/silo.js?v=4"></script>
+<script src="<?= h(silo_asset('shared', 'silo.js')) ?>"></script>
 <?php endif; ?>
 <?php foreach ($scripts as $src): ?>
 <script src="<?= h($src) ?>"></script>

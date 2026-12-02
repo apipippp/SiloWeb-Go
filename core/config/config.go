@@ -7,31 +7,9 @@ import (
 	"os"
 	"strconv"
 	"strings"
+
+	"silo-web-go/core/risk"
 )
-
-type Thresholds struct {
-	WarnTemp    float64
-	WarnHum     float64
-	WarnGas     float64
-	CritTemp    float64
-	CritHum     float64
-	CritGas     float64
-	WarnTempOff float64
-	WarnHumOff  float64
-	WarnGasOff  float64
-	CritTempOff float64
-	CritHumOff  float64
-	CritGasOff  float64
-}
-
-type VentThresholds struct {
-	Temp     float64
-	Hum      float64
-	Gas      float64
-	TempHyst float64
-	HumHyst  float64
-	GasHyst  float64
-}
 
 type Config struct {
 	Port        string
@@ -56,8 +34,8 @@ type Config struct {
 	RetentionDays    int
 	DeviceTimeoutSec int
 
-	Thresholds Thresholds
-	Vent       VentThresholds
+	Thresholds risk.Thresholds
+	Vent       risk.VentThresholds
 }
 
 func LoadDotEnv(path string) {
@@ -121,29 +99,27 @@ func boolean(key string, def bool) bool {
 func Load() Config {
 	LoadDotEnv(".env")
 
-	th := Thresholds{
-		WarnTemp:    float("TH_WARN_TEMP", 35),
-		WarnHum:     float("TH_WARN_HUM", 65),
-		WarnGas:     float("TH_WARN_GAS", 2200),
-		CritTemp:    float("TH_CRIT_TEMP", 40),
-		CritHum:     float("TH_CRIT_HUM", 75),
-		CritGas:     float("TH_CRIT_GAS", 3000),
-		WarnTempOff: float("TH_WARN_TEMP_OFF", 33),
-		WarnHumOff:  float("TH_WARN_HUM_OFF", 62),
-		WarnGasOff:  float("TH_WARN_GAS_OFF", 2050),
-		CritTempOff: float("TH_CRIT_TEMP_OFF", 38),
-		CritHumOff:  float("TH_CRIT_HUM_OFF", 72),
-		CritGasOff:  float("TH_CRIT_GAS_OFF", 2800),
-	}
+	th := risk.Default()
+	th.WarnTemp = float("TH_WARN_TEMP", th.WarnTemp)
+	th.WarnHum = float("TH_WARN_HUM", th.WarnHum)
+	th.WarnGas = float("TH_WARN_GAS", th.WarnGas)
+	th.CritTemp = float("TH_CRIT_TEMP", th.CritTemp)
+	th.CritHum = float("TH_CRIT_HUM", th.CritHum)
+	th.CritGas = float("TH_CRIT_GAS", th.CritGas)
+	th.WarnTempOff = float("TH_WARN_TEMP_OFF", th.WarnTempOff)
+	th.WarnHumOff = float("TH_WARN_HUM_OFF", th.WarnHumOff)
+	th.WarnGasOff = float("TH_WARN_GAS_OFF", th.WarnGasOff)
+	th.CritTempOff = float("TH_CRIT_TEMP_OFF", th.CritTempOff)
+	th.CritHumOff = float("TH_CRIT_HUM_OFF", th.CritHumOff)
+	th.CritGasOff = float("TH_CRIT_GAS_OFF", th.CritGasOff)
 
-	vt := VentThresholds{
-		Temp:     float("VENT_TEMP", 33),
-		Hum:      float("VENT_HUM", 62),
-		Gas:      float("VENT_GAS", 2050),
-		TempHyst: float("VENT_TEMP_HYST", 2),
-		HumHyst:  float("VENT_HUM_HYST", 3),
-		GasHyst:  float("VENT_GAS_HYST", 100),
-	}
+	vt := risk.DefaultVent()
+	vt.Temp = float("VENT_TEMP", vt.Temp)
+	vt.Hum = float("VENT_HUM", vt.Hum)
+	vt.Gas = float("VENT_GAS", vt.Gas)
+	vt.TempHyst = float("VENT_TEMP_HYST", vt.TempHyst)
+	vt.HumHyst = float("VENT_HUM_HYST", vt.HumHyst)
+	vt.GasHyst = float("VENT_GAS_HYST", vt.GasHyst)
 
 	origins := []string{}
 	for _, o := range strings.Split(str("CORS_ORIGINS", "http://localhost:8000,http://127.0.0.1:8000"), ",") {
