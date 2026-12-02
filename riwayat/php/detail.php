@@ -44,5 +44,6 @@ silo_render_layout([
     'title'   => $kode . ' · Silo SCM',
     'active'  => 'riwayat',
     'content' => $content,
+    'styles'  => ['/assets/riwayat/riwayat.css?v=1'],
     'scripts' => ['/assets/riwayat/riwayat.js?v=1'],
 ]);

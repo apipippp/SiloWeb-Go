@@ -87,6 +87,7 @@ silo_render_layout([
     'title'   => 'Ringkasan · Silo SCM',
     'active'  => 'ringkasan',
     'content' => $content,
+    'styles'  => ['/assets/ringkasan/ringkasan.css?v=1'],
     'scripts' => [
         'https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js',
         '/assets/ringkasan/ringkasan.js?v=1',

@@ -25,26 +25,26 @@ silo-web-go/
 ├── ringkasan/                      # JOB: Monitoring Sensor, Grafik & Log
 │   ├── go/                         # model.go, repository.go, stats.go (+ test), handler.go
 │   ├── php/index.php               # Tampilan dashboard sensor
-│   └── assets/ringkasan.js         # Polling sensor & Chart.js
+│   └── assets/                     # ringkasan.css & ringkasan.js
 │
 ├── riwayat/                        # JOB: Riwayat Tracking & Detail Batch QR
 │   ├── go/                         # model.go, repository.go, handler.go
 │   ├── php/index.php & detail.php  # Tabel riwayat & halaman detail batch
-│   └── assets/riwayat.js           # Fetch tabel, detail, peta & snapshot
+│   └── assets/                     # riwayat.css & riwayat.js
 │
 ├── kendali/                        # JOB: Kontrol Aktuator & Mode Operasi
 │   ├── go/handler.go               # POST /api/kontrol (fan, vent, mode, conveyor, reject)
 │   ├── php/index.php               # Mode AUTO/MANUAL, Kipas, Ventilasi, Konveyor, Servo Rejector
-│   └── assets/kendali.js           # Pengirim perintah kontrol & status aktuator
+│   └── assets/                     # kendali.css & kendali.js
 │
 ├── kamera/                         # JOB: Live Kamera Konveyor & Galeri Snapshot
 │   ├── go/                         # model.go, repository.go, handler.go (100% mandiri!)
 │   ├── php/index.php               # Live stream MJPEG + status ESP32 + galeri foto
-│   └── assets/kamera.css & kamera.js
+│   └── assets/                     # kamera.css & kamera.js
 │
 ├── shared/                         # Komponen tipis bersama frontend PHP
 │   ├── php/config.php, token.php, layout.php
-│   └── assets/dashboard.css, silo.js
+│   └── assets/base.css, silo.js
 │
 └── web/index.php                   # Front-controller PHP polos (routing + static assets)
 ```

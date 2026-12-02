@@ -1,0 +1,21 @@
+.table-wrap { overflow-x: auto; margin: 0; padding: 10px 12px; background: #f6f1fe; border: 1.5px solid #dfd0fa; border-radius: 18px; }
+.tbl { width: 100%; border-collapse: separate; border-spacing: 0 8px; min-width: 780px; }
+.tbl th { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: #6d5696; text-align: left; padding: 4px 12px 8px; font-weight: 700; border-bottom: 1px solid #dfd0fa; }
+.tbl td { background: #fff; padding: 12px; white-space: nowrap; border-top: 1px solid #e4d7fb; border-bottom: 1px solid #e4d7fb; }
+.tbl td:first-child { border-left: 1px solid #e4d7fb; border-radius: 14px 0 0 14px; }
+.tbl td:last-child { border-right: 1px solid #e4d7fb; border-radius: 0 14px 14px 0; }
+.tbl .aksi { text-align: right; }
+.tbl .empty { text-align: center; color: var(--muted); white-space: normal; }
+
+.row-new td { animation: flash .9s ease; }
+@keyframes flash { from { background: #fbcfe8; } to { background: #fff; } }
+
+.badge-lihat { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 12px; border-radius: 999px; background: linear-gradient(135deg, #ddd6fe, #fbcfe8 60%, #fef08a); font-weight: 700; font-size: 12px; color: var(--ink); text-decoration: none; }
+.badge-lihat .icon { width: 16px; height: 16px; }
+
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; }
+.fields > div { background: #fff; border-radius: 14px; padding: 10px 12px; min-width: 0; }
+.fields dt { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.fields dd { margin: 4px 0 0; font-weight: 700; word-break: break-word; }
+.fields a { color: var(--purple-d); }
+.raw { background: #fff; border-radius: 16px; padding: 14px; overflow: auto; font-family: "IBM Plex Mono", monospace; font-size: 12px; margin: 0; }
