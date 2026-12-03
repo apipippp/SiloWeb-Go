@@ -18,10 +18,10 @@ type Handler struct {
 	Loc              *time.Location
 }
 
-func (h *Handler) Register(api fiber.Router) {
-	api.Get("/telemetri/terbaru", h.Terbaru)
-	api.Get("/telemetri/riwayat", h.Riwayat)
-	api.Get("/kejadian", h.Kejadian)
+func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
+	api.Get("/telemetri/terbaru", auth, h.Terbaru)
+	api.Get("/telemetri/riwayat", auth, h.Riwayat)
+	api.Get("/kejadian", auth, h.Kejadian)
 }
 
 func intQuery(c fiber.Ctx, key string, def, lo, hi int) int {

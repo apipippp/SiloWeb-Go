@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -14,7 +15,9 @@ import (
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/middleware/cors"
+	"golang.org/x/crypto/bcrypt"
 
+	"silo-web-go/core/auth"
 	"silo-web-go/core/config"
 	"silo-web-go/core/db"
 	"silo-web-go/core/ingest"
@@ -29,11 +32,25 @@ import (
 func main() {
 	cfg := config.Load()
 
+	if cfg.JWTSecret == "ganti-rahasia-ini-sebelum-dipakai" {
+		log.Println("PERINGATAN: JWT_SECRET masih bawaan. Ganti di berkas .env sebelum produksi.")
+	}
+
 	conn, err := db.Open(cfg.DBPath)
 	if err != nil {
 		log.Fatalf("gagal membuka database: %v", err)
 	}
 	defer conn.Close()
+
+	// 1) Auth
+	authRepo := &auth.Repository{DB: conn}
+	hash, err := bcrypt.GenerateFromPassword([]byte(cfg.AdminPass), bcrypt.DefaultCost)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if err := authRepo.UpsertUser(strings.ToLower(cfg.AdminEmail), cfg.AdminName, string(hash)); err != nil {
+		log.Fatalf("gagal membuat akun admin: %v", err)
+	}
 
 	loc, err := time.LoadLocation(cfg.Timezone)
 	if err != nil {
@@ -41,13 +58,13 @@ func main() {
 		loc = time.FixedZone("WIB", 7*3600)
 	}
 
-	// 1) Evaluator risiko & ventilasi (1 sumber kontrak di core/risk)
+	// 2) Evaluator risiko & ventilasi (1 sumber kontrak di core/risk)
 	evalRisk := func(prev string, temp, hum, gas float64) string {
 		lv, _ := risk.Parse(prev)
 		return string(cfg.Thresholds.Evaluate(lv, temp, hum, gas))
 	}
 
-	// 2) Ingest (tulis telemetri, scan QR, snapshot)
+	// 3) Ingest (tulis telemetri, scan QR, snapshot)
 	snapshotDir := filepath.Join(filepath.Dir(cfg.DBPath), "snapshots")
 	ingestRepo := &ingest.Repository{DB: conn}
 	ingestSvc := ingest.New(ingestRepo, snapshotDir, evalRisk)
@@ -55,7 +72,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// 3) Sumber data & kanal kontrol MQTT
+	// 4) Sumber data & kanal kontrol MQTT
 	mc := mqttclient.New(mqttclient.Options{
 		Broker:         cfg.MQTTBroker,
 		Username:       cfg.MQTTUsername,
@@ -77,7 +94,7 @@ func main() {
 	mc.Connect()
 	var ctl kendali.Publisher = mc
 
-	// 4) Retensi data lama
+	// 5) Retensi data lama
 	go func() {
 		purge := func() {
 			cutoff := time.Now().AddDate(0, 0, -cfg.RetentionDays).Unix()
@@ -98,7 +115,7 @@ func main() {
 		}
 	}()
 
-	// 5) HTTP Server Fiber + registrasi tiap modul job mandiri
+	// 6) HTTP Server Fiber + registrasi tiap modul job mandiri
 	app := fiber.New(fiber.Config{
 		ErrorHandler: func(c fiber.Ctx, err error) error {
 			code, msg := fiber.StatusInternalServerError, "Terjadi kesalahan pada server"
@@ -112,13 +129,13 @@ func main() {
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: cfg.CORSOrigins,
 		AllowMethods: []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders: []string{"Origin", "Content-Type", "Accept"},
+		AllowHeaders: []string{"Origin", "Content-Type", "Accept", "Authorization"},
 	}))
 
 	api := app.Group("/api")
-	api.Get("/health", func(c fiber.Ctx) error {
-		return c.JSON(fiber.Map{"status": "ok", "waktu": time.Now().Unix()})
-	})
+
+	authH := &auth.Handler{Repo: authRepo, JWTSecret: cfg.JWTSecret, JWTHours: cfg.JWTHours}
+	authH.Register(api)
 
 	(&ringkasan.Handler{
 		Repo:             &ringkasan.Repository{DB: conn},
@@ -126,20 +143,20 @@ func main() {
 		Vent:             cfg.Vent,
 		DeviceTimeoutSec: cfg.DeviceTimeoutSec,
 		Loc:              loc,
-	}).Register(api)
+	}).Register(api, authH.Middleware)
 
 	(&riwayat.Handler{
 		Repo: &riwayat.Repository{DB: conn},
-	}).Register(api)
+	}).Register(api, authH.Middleware)
 
 	(&kendali.Handler{
 		Ctl: ctl,
-	}).Register(api)
+	}).Register(api, authH.Middleware)
 
 	(&kamera.Handler{
 		Repo:        &kamera.Repository{DB: conn},
 		SnapshotDir: snapshotDir,
-	}).Register(api)
+	}).Register(api, authH.Middleware)
 
 	go func() {
 		<-ctx.Done()

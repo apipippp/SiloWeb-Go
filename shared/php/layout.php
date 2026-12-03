@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/token.php';
 
 function h(string $value): string
 {
@@ -28,6 +28,7 @@ function silo_asset(string $modul, string $file): string
  *   content: string,
  *   styles?: array<int, string>,
  *   scripts?: array<int, string>,
+ *   need_api?: bool
  * } $page
  */
 function silo_render_layout(array $page): void
@@ -38,6 +39,8 @@ function silo_render_layout(array $page): void
     $content = $page['content'] ?? '';
     $styles  = $page['styles'] ?? [];
     $scripts = $page['scripts'] ?? [];
+    $needApi = $page['need_api'] ?? true;
+    $token   = $needApi ? silo_token() : null;
 
     $menu = [
         ['url' => '/',        'ikon' => 'ic-grid',    'label' => 'Ringkasan',         'short' => 'Ringkasan', 'key' => 'ringkasan'],
@@ -94,17 +97,6 @@ function silo_render_layout(array $page): void
             <svg class="icon"><use href="#ic-box"/></svg>
             <div><strong>Silo 01</strong><small>Raw material</small></div>
         </div>
-        <form method="post" action="/logout" style="margin-top:10px;">
-            <button type="submit" title="Keluar dari sesi" style="
-                display:flex; align-items:center; gap:8px; width:100%;
-                padding:9px 14px; border-radius:12px; cursor:pointer;
-                background:#fff; border:1.5px solid #d5c1f7; color:var(--ink);
-                font:inherit; font-size:12.5px; font-weight:700;
-                transition:border-color .15s, box-shadow .15s;">
-                <svg class="icon" style="width:16px;height:16px;"><use href="#ic-cpu"/></svg>
-                <span>Keluar (<?= h(silo_current_operator() ?? '') ?>)</span>
-            </button>
-        </form>
     </aside>
 
     <main class="main"><?= $content ?></main>
@@ -118,14 +110,18 @@ function silo_render_layout(array $page): void
     </nav>
 </div>
 
+<?php if ($needApi): ?>
 <script src="https://cdn.jsdelivr.net/npm/axios@1/dist/axios.min.js"></script>
 <script>
 window.SILO_CONFIG = <?= json_encode([
     'apiUrl'      => $cfg['api_public_url'],
     'camUrl'      => $cfg['cam_public_url'],
+    'token'       => $token,
+    'segarkanUrl' => '/silo/token',
 ], JSON_UNESCAPED_SLASHES) ?>;
 </script>
 <script src="<?= h(silo_asset('shared', 'silo.js')) ?>"></script>
+<?php endif; ?>
 <?php foreach ($scripts as $src): ?>
 <script src="<?= h($src) ?>"></script>
 <?php endforeach; ?>

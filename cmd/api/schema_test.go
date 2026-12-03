@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"silo-web-go/core/auth"
 	"silo-web-go/core/db"
 	"silo-web-go/core/ingest"
 	kamera "silo-web-go/kamera/go"
@@ -12,7 +13,7 @@ import (
 )
 
 // TestSchemaRepositoriesCompatible memastikan seluruh repository lintas folder
-// (ingest, ringkasan, riwayat, kamera) selalu sinkron terhadap skema SQLite.
+// (auth, ingest, ringkasan, riwayat, kamera) selalu sinkron terhadap skema SQLite.
 func TestSchemaRepositoriesCompatible(t *testing.T) {
 	conn, err := db.Open(":memory:")
 	if err != nil {
@@ -22,7 +23,17 @@ func TestSchemaRepositoriesCompatible(t *testing.T) {
 
 	now := time.Now().Unix()
 
-	// 1. Ingest repository (tulis readings, scans, events)
+	// 1. Auth repository
+	authRepo := &auth.Repository{DB: conn}
+	if err := authRepo.UpsertUser("admin@silo.local", "Admin", "hash"); err != nil {
+		t.Fatalf("UpsertUser gagal: %v", err)
+	}
+	u, err := authRepo.UserByEmail("admin@silo.local")
+	if err != nil || u == nil || u.Email != "admin@silo.local" {
+		t.Fatalf("UserByEmail gagal: u=%+v err=%v", u, err)
+	}
+
+	// 2. Ingest repository (tulis readings, scans, events)
 	ingRepo := &ingest.Repository{DB: conn}
 	if err := ingRepo.InsertReading(ingest.ReadingRow{
 		TS: now, DeviceID: "silo-01", Suhu: 31.5, Kelembaban: 60, Gas: 1100,
@@ -44,7 +55,7 @@ func TestSchemaRepositoriesCompatible(t *testing.T) {
 		t.Fatalf("InsertEvent gagal: %v", err)
 	}
 
-	// 2. Ringkasan repository
+	// 3. Ringkasan repository
 	ringRepo := &ringkasan.Repository{DB: conn}
 	rd, err := ringRepo.LatestReading()
 	if err != nil || rd == nil || rd.Suhu != 31.5 || !rd.Kipas {

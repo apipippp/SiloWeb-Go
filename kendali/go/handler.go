@@ -25,8 +25,8 @@ var allowedCommands = map[string][]string{
 	"reject":   {"PUSH", "OPEN", "CLOSE"},
 }
 
-func (h *Handler) Register(api fiber.Router) {
-	api.Post("/kontrol", h.Kirim)
+func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
+	api.Post("/kontrol", auth, h.Kirim)
 }
 
 func (h *Handler) Kirim(c fiber.Ctx) error {

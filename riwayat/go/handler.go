@@ -13,10 +13,10 @@ type Handler struct {
 	Repo *Repository
 }
 
-func (h *Handler) Register(api fiber.Router) {
-	api.Get("/barang", h.Barang)
-	api.Get("/tracking", h.Daftar)
-	api.Get("/tracking/:kode", h.Detail)
+func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
+	api.Get("/barang", auth, h.Barang)
+	api.Get("/tracking", auth, h.Daftar)
+	api.Get("/tracking/:kode", auth, h.Detail)
 }
 
 func limitQuery(c fiber.Ctx, def, hi int) int {

@@ -11,6 +11,12 @@ import (
 )
 
 var schema = []string{
+	`CREATE TABLE IF NOT EXISTS users (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		email TEXT NOT NULL UNIQUE,
+		nama TEXT NOT NULL,
+		password_hash TEXT NOT NULL
+	)`,
 	`CREATE TABLE IF NOT EXISTS readings (
 		id INTEGER PRIMARY KEY AUTOINCREMENT,
 		ts INTEGER NOT NULL,

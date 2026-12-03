@@ -48,9 +48,13 @@ function silo_env(string $key, string $default = ''): string
 function silo_config(): array
 {
     silo_load_env(dirname(__DIR__, 2) . DIRECTORY_SEPARATOR . '.env');
+    $port = silo_env('PORT', '3000');
 
     return [
+        'api_internal_url'  => rtrim(silo_env('SILO_API_URL', "http://127.0.0.1:{$port}/api"), '/'),
         'api_public_url'    => silo_env('SILO_PUBLIC_API_URL', 'auto'),
         'cam_public_url'    => silo_env('SILO_CAM_URL', 'auto'),
+        'operator_email'    => silo_env('SILO_OPERATOR_EMAIL', silo_env('ADMIN_EMAIL', 'admin@silo.local')),
+        'operator_password' => silo_env('SILO_OPERATOR_PASSWORD', silo_env('ADMIN_PASSWORD', 'admin123')),
     ];
 }

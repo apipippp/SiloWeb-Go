@@ -9,6 +9,7 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $uri  = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = '/' . trim($uri, '/');
+$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 // 1) Layani aset statis per modul job: /assets/{modul}/{file}
 $assetModules = ['shared', 'ringkasan', 'riwayat', 'kendali', 'kamera'];
@@ -35,40 +36,18 @@ if (preg_match('#^/assets/([a-z]+)/([a-zA-Z0-9._-]+)$#', $path, $m) && in_array(
     exit;
 }
 
-// 2) Sesi login operator (proteksi seluruh halaman dashboard)
-require_once $root . '/shared/php/session.php';
-
-if ($path === '/login') {
-    $method_login = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
-    silo_session_start();
-    if ($method_login === 'POST') {
-        $nama = trim($_POST['nama'] ?? '');
-        $pass = (string)($_POST['password'] ?? '');
-        if (silo_login($nama, $pass)) {
-            header('Location: /');
-            exit;
-        }
-        $GLOBALS['login_galat'] = 'Nama atau password salah.';
-        require $root . '/shared/php/login.php';
+// 2) Endpoint segarkan JWT token (POST /silo/token)
+if ($path === '/silo/token' && $method === 'POST') {
+    require_once $root . '/shared/php/token.php';
+    header('Content-Type: application/json; charset=utf-8');
+    $tok = silo_token(true);
+    if ($tok === null) {
+        http_response_code(503);
+        echo json_encode(['pesan' => 'Gagal login ke API Go. Cek SILO_OPERATOR_* / ADMIN_* di .env.']);
         exit;
     }
-    if (silo_current_operator() !== null) {
-        header('Location: /');
-        exit;
-    }
-    require $root . '/shared/php/login.php';
+    echo json_encode(['token' => $tok]);
     exit;
-}
-
-if ($path === '/logout' && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    silo_logout();
-    header('Location: /login');
-    exit;
-}
-
-// Semua halaman selain /login wajib sudah masuk sesi
-if ($path !== '/login') {
-    silo_require_login();
 }
 
 // 3) Routing halaman per folder job
