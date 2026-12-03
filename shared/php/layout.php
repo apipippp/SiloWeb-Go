@@ -2,7 +2,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
-require_once __DIR__ . '/token.php';
 
 function h(string $value): string
 {
@@ -28,7 +27,6 @@ function silo_asset(string $modul, string $file): string
  *   content: string,
  *   styles?: array<int, string>,
  *   scripts?: array<int, string>,
- *   need_api?: bool
  * } $page
  */
 function silo_render_layout(array $page): void
@@ -39,8 +37,6 @@ function silo_render_layout(array $page): void
     $content = $page['content'] ?? '';
     $styles  = $page['styles'] ?? [];
     $scripts = $page['scripts'] ?? [];
-    $needApi = $page['need_api'] ?? true;
-    $token   = $needApi ? silo_token() : null;
 
     $menu = [
         ['url' => '/',        'ikon' => 'ic-grid',    'label' => 'Ringkasan',         'short' => 'Ringkasan', 'key' => 'ringkasan'],
@@ -110,18 +106,14 @@ function silo_render_layout(array $page): void
     </nav>
 </div>
 
-<?php if ($needApi): ?>
 <script src="https://cdn.jsdelivr.net/npm/axios@1/dist/axios.min.js"></script>
 <script>
 window.SILO_CONFIG = <?= json_encode([
     'apiUrl'      => $cfg['api_public_url'],
     'camUrl'      => $cfg['cam_public_url'],
-    'token'       => $token,
-    'segarkanUrl' => '/silo/token',
 ], JSON_UNESCAPED_SLASHES) ?>;
 </script>
 <script src="<?= h(silo_asset('shared', 'silo.js')) ?>"></script>
-<?php endif; ?>
 <?php foreach ($scripts as $src): ?>
 <script src="<?= h($src) ?>"></script>
 <?php endforeach; ?>

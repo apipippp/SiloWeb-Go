@@ -25,37 +25,6 @@ window.Silo = (function () {
     headers: { Accept: 'application/json' },
   });
 
-  api.interceptors.request.use((k) => {
-    if (cfg.token) k.headers.Authorization = 'Bearer ' + cfg.token;
-    return k;
-  });
-
-  let segarkan = null;
-  function tokenBaru() {
-    if (!segarkan) {
-      segarkan = fetch(cfg.segarkanUrl || '/silo/token', {
-        method: 'POST',
-        headers: { Accept: 'application/json' },
-      })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('token'))))
-        .then((j) => { cfg.token = j.token; })
-        .finally(() => { segarkan = null; });
-    }
-    return segarkan;
-  }
-
-  api.interceptors.response.use(
-    (r) => r,
-    async (galat) => {
-      const asli = galat.config;
-      if (galat.response && galat.response.status === 401 && asli && !asli._ulang) {
-        asli._ulang = true;
-        try { await tokenBaru(); return api.request(asli); } catch (e) { /* lanjut */ }
-      }
-      return Promise.reject(galat);
-    }
-  );
-
   const pad = (n) => String(n).padStart(2, '0');
   function fmt(v, d) {
     if (v === null || v === undefined || Number.isNaN(Number(v))) return '--';

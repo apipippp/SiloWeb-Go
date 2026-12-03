@@ -1,7 +1,7 @@
 # Silo SCM Web — Go API + Native PHP (Vertical Slice / Per Job)
 
 Dashboard monitoring dan kendali **Silo Raw Material & Conveyor PID** dalam **1 folder repo terpadu**:
-- **Backend utama:** Go (`Fiber v3` + `SQLite` + `Paho MQTT` + `JWT`)
+- **Backend utama:** Go (`Fiber v3` + `SQLite` + `Paho MQTT`)
 - **Frontend:** **PHP polos (Native PHP)** — tanpa Laravel, tanpa Composer, tanpa `vendor/`.
 - **Arsitektur Vertical Slice sejati:** tiap folder job (`ringkasan/`, `riwayat/`, `kendali/`, `kamera/`) memiliki **model, query SQLite (`repository.go`), handler Go, view PHP, dan JS/CSS sendiri** — tidak menumpuk di satu file `store.go` atau `model.go` raksasa.
 
@@ -14,7 +14,6 @@ silo-web-go/
 ├── cmd/api/main.go                 # Entry point: buka DB & rakit semua modul job
 │
 ├── core/                           # Infrastruktur lintas-job saja (tanpa query fitur!)
-│   ├── auth/                       # model.go, repository.go, handler.go (JWT, login, health)
 │   ├── config/                     # Loader .env & threshold
 │   ├── db/                         # Koneksi SQLite, skema tabel & retensi data
 │   ├── ingest/                     # model.go, repository.go, service.go (tulis data masuk)
@@ -42,7 +41,7 @@ silo-web-go/
 │   └── assets/                     # kamera.css & kamera.js
 │
 ├── shared/                         # Komponen tipis bersama frontend PHP
-│   ├── php/config.php, token.php, layout.php
+│   ├── php/config.php, layout.php
 │   └── assets/base.css, silo.js
 │
 └── web/index.php                   # Front-controller PHP polos (routing + static assets)

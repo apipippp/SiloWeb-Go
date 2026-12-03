@@ -16,9 +16,9 @@ type Handler struct {
 	SnapshotDir string
 }
 
-func (h *Handler) Register(api fiber.Router, auth fiber.Handler) {
+func (h *Handler) Register(api fiber.Router) {
 	api.Get("/snapshots/:file", h.SnapshotFile)
-	api.Get("/kamera/snapshots", auth, h.DaftarSnapshot)
+	api.Get("/kamera/snapshots", h.DaftarSnapshot)
 }
 
 func (h *Handler) SnapshotFile(c fiber.Ctx) error {
