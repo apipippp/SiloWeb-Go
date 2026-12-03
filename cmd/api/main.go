@@ -116,6 +116,9 @@ func main() {
 	}))
 
 	api := app.Group("/api")
+	api.Get("/health", func(c fiber.Ctx) error {
+		return c.JSON(fiber.Map{"status": "ok", "waktu": time.Now().Unix()})
+	})
 
 	(&ringkasan.Handler{
 		Repo:             &ringkasan.Repository{DB: conn},

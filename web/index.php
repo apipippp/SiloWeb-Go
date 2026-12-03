@@ -9,7 +9,6 @@ declare(strict_types=1);
 $root = dirname(__DIR__);
 $uri  = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
 $path = '/' . trim($uri, '/');
-$method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
 
 // 1) Layani aset statis per modul job: /assets/{modul}/{file}
 $assetModules = ['shared', 'ringkasan', 'riwayat', 'kendali', 'kamera'];

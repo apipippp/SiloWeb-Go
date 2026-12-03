@@ -12,7 +12,7 @@ import (
 )
 
 // TestSchemaRepositoriesCompatible memastikan seluruh repository lintas folder
-// (auth, ingest, ringkasan, riwayat, kamera) selalu sinkron terhadap skema SQLite.
+// (ingest, ringkasan, riwayat, kamera) selalu sinkron terhadap skema SQLite.
 func TestSchemaRepositoriesCompatible(t *testing.T) {
 	conn, err := db.Open(":memory:")
 	if err != nil {
