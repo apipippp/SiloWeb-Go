@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/session.php';
 
 function h(string $value): string
 {
@@ -93,6 +94,17 @@ function silo_render_layout(array $page): void
             <svg class="icon"><use href="#ic-box"/></svg>
             <div><strong>Silo 01</strong><small>Raw material</small></div>
         </div>
+        <form method="post" action="/logout" style="margin-top:10px;">
+            <button type="submit" title="Keluar dari sesi" style="
+                display:flex; align-items:center; gap:8px; width:100%;
+                padding:9px 14px; border-radius:12px; cursor:pointer;
+                background:#fff; border:1.5px solid #d5c1f7; color:var(--ink);
+                font:inherit; font-size:12.5px; font-weight:700;
+                transition:border-color .15s, box-shadow .15s;">
+                <svg class="icon" style="width:16px;height:16px;"><use href="#ic-cpu"/></svg>
+                <span>Keluar (<?= h(silo_current_operator() ?? '') ?>)</span>
+            </button>
+        </form>
     </aside>
 
     <main class="main"><?= $content ?></main>
