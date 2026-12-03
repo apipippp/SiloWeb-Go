@@ -14,11 +14,6 @@ import (
 type Config struct {
 	Port        string
 	DBPath      string
-	JWTSecret   string
-	JWTHours    int
-	AdminEmail  string
-	AdminName   string
-	AdminPass   string
 	CORSOrigins []string
 	Timezone    string
 
@@ -120,11 +115,6 @@ func Load() Config {
 	return Config{
 		Port:        str("PORT", "3000"),
 		DBPath:      str("DB_PATH", "data/silo.db"),
-		JWTSecret:   str("JWT_SECRET", "ganti-rahasia-ini-sebelum-dipakai"),
-		JWTHours:    integer("JWT_HOURS", 8),
-		AdminEmail:  str("ADMIN_EMAIL", "admin@silo.local"),
-		AdminName:   str("ADMIN_NAME", "Admin Silo"),
-		AdminPass:   str("ADMIN_PASSWORD", "admin123"),
 		CORSOrigins: origins,
 		Timezone:    str("TIMEZONE", "Asia/Jakarta"),
 
